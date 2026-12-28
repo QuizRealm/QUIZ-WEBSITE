@@ -3,7 +3,7 @@ const code=fs.readFileSync(path.join(__dirname,'../assets/privacy.js'),'utf8');
 function load(gpc=false,prior=false){
  const values=new Map(),scripts=[],location={hostname:'thequizrealm.com',reload(){location.reloaded=true;}};
  if(prior)values.set("qr_consent_v1",JSON.stringify({analytics:true}));
- const document={addEventListener(){},getElementById:()=>null,createElement:()=>({}),head:{append:script=>scripts.push(script)}};
+ const document={addEventListener(){},getElementById:()=>null,createElement:tag=>({tag}),head:{append:el=>{if(el.tag==='script')scripts.push(el)}}};
  const window={dataLayer:[]},localStorage={getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v)};
  vm.runInNewContext(code,{window,document,location,localStorage,navigator:{globalPrivacyControl:gpc},Date,JSON,Boolean});return{window,scripts,values,location};
 }
