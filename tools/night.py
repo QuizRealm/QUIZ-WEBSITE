@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from archive import archive
 from labels import plain
+from game_help import help_bar
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = 'https://thequizrealm.com'
@@ -44,6 +45,8 @@ def game_card(g,i,kinds):
     art=f'<img src="/{escape(image)}" alt="" width="560" height="340" loading="lazy" decoding="async">'
     if name in TILES:
         art=pieces(name)
+    if g.get('new_game'):
+        art=f'<span class="pieces fresh-art fresh-{g["cover"]}" aria-hidden="true"><i>{escape(g["icon"])}</i></span>'
     kind=g['kind']
     category=escape(g.get('section') or kinds[kind])
     topic=g.get('id')
@@ -92,6 +95,8 @@ def finish(name, text, catalog, collections, aliases=False):
     text=re.sub(r'<body\b',f'<body data-qr-view="{view}"',text,1,flags=re.I)
     if not aliases:text=plain(text)
     extras='<link rel="stylesheet" href="/assets/night.css">'
+    if 'id="ten-game"' in text:
+        extras+='<link rel="stylesheet" href="/assets/ten-games.css">'
     if not aliases:
         title=re.search(r'<title>(.*?)</title>',text,re.I|re.S)
         pic=(game or {}).get('image') or (related[0]['image'] if related else '')
@@ -112,6 +117,9 @@ def finish(name, text, catalog, collections, aliases=False):
                 attr='property' if key.startswith('og:') else 'name'
                 extras+=f'<meta {attr}="{key}" content="{escape(value)}">'
     text=text.replace('</head>',wrap(extras)+'</head>',1)
+    if view=='game':
+        guide=help_bar(stem)
+        if guide:text=text.replace('</quiz-header>','</quiz-header>'+wrap(guide),1)
     if related and view=='reading':
         row=''.join(f'<a href="/quiz.html?category={t["id"]}">Play {escape(t["title"].removesuffix(" Quiz"))} →</a>' for t in related)
         text=text.replace('</quiz-header>','</quiz-header>'+wrap('<nav class="night-crosslinks" aria-label="Related trivia">'+row+'</nav>'),1)

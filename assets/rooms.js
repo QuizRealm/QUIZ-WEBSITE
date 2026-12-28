@@ -36,7 +36,7 @@
       const q=room.question;const answered=room.answers?.[uid]?.round===room.index;
       root.innerHTML=`<section class="r-game-card">${common}<div class="r-game-status"><span>Question ${room.index+1} / ${room.total}</span><span id="room-time">30 seconds</span></div><h2 class="r-question">${esc(q.question)}</h2>${role==='host'?`<div class="r-options">${q.options.map((a,i)=>`<div class="r-option"><small>${String.fromCharCode(65+i)}</small>${esc(a)}</div>`).join('')}</div><p class="r-footnote">${Object.keys(room.answers||{}).length} answers received.</p><div class="r-actions"><button class="r-button" id="room-reveal">Reveal the answer ↗</button></div>`:answered?'<div class="r-note"><h3>Answer received.</h3><p>Wait for the host to reveal the answer.</p></div>':`<div class="r-options">${q.options.map((a,i)=>`<button class="r-option" data-room-answer="${i}"><small>${String.fromCharCode(65+i)}</small><span>${esc(a)}</span></button>`).join('')}</div><p class="r-message" id="room-answer-message" role="status"></p>`}</section>`;
       root.querySelector('#room-reveal')?.addEventListener('click',reveal);
-      root.querySelectorAll('[data-room-answer]').forEach(b=>b.onclick=async()=>{root.querySelectorAll('[data-room-answer]').forEach(x=>x.disabled=true);const round=room.index;try{await fs.runTransaction(window.db,async transaction=>{const snap=await transaction.get(ref),latest=normalizeRoom(snap.data());if(!latest||latest.status!=='QUESTION'||latest.index!==round||Date.now()>latest.deadline)throw new Error('The time for this question has ended.');transaction.update(ref,{['answers.'+uid]:{choice:Number(b.dataset.roomAnswer),round}});});}catch(error){const m=root.querySelector('#room-answer-message');if(m)m.textContent=error.message;}});
+      root.querySelectorAll('[data-room-answer]').forEach(b=>b.onclick=async()=>{root.querySelectorAll('[data-room-answer]').forEach(x=>x.disabled=true);const round=room.index;try{await fs.runTransaction(window.db,async transaction=>{const snap=await transaction.get(ref),latest=normalizeRoom(snap.data());if(!latest||latest.status!=='QUESTION'||latest.index!==round||Date.now()>latest.deadline)throw new Error('The time for this question has ended.');if(!latest.players[uid]||latest.answers[uid]?.round===round)return;transaction.update(ref,{['answers.'+uid]:{choice:Number(b.dataset.roomAnswer),round}});});}catch(error){const m=root.querySelector('#room-answer-message');if(m)m.textContent=error.message;}});
       const update=()=>{const seconds=Math.max(0,Math.ceil((room.deadline-Date.now())/1000));const el=root.querySelector('#room-time');if(el)el.textContent=seconds+' seconds';if(!seconds){if(role==='host')reveal();else root.querySelectorAll('[data-room-answer]').forEach(b=>b.disabled=true);}};update();tick=setInterval(update,500);return;
     }
     if(room.status==='REVEAL'){
@@ -72,7 +72,25 @@
   function player(){
     const initial=new URLSearchParams(location.search).get('code')||'';
     root.innerHTML=`<form class="r-game-card" id="room-join"><h2>Join your trivia room.</h2><div class="r-form-row"><label for="player-code">Room code</label><input class="r-search" id="player-code" name="code" maxlength="4" pattern="[A-Za-z]{4}" value="${esc(initial)}" required autocomplete="off" autocapitalize="characters"></div><div class="r-form-row"><label for="player-nick">Nickname</label><input class="r-search" id="player-nick" name="nickname" minlength="2" maxlength="20" required autocomplete="off" placeholder="Choose a nickname"></div><button class="r-button" type="submit">Join the room ↗</button><p class="r-message" id="join-message" role="status"></p><p class="r-footnote">Other players in the room can see your nickname and score.</p></form>`;
-    root.querySelector('form').onsubmit=async e=>{e.preventDefault();code=root.querySelector('#player-code').value.trim().toUpperCase();myName=root.querySelector('#player-nick').value.trim();const button=root.querySelector('button');button.disabled=true;button.textContent='Joining…';try{if(!/^[A-Z]{4}$/.test(code)||myName.length<2)throw new Error('Enter a four-letter code and a nickname.');await service();ref=fs.doc(window.db,'group_rooms',code);const snap=await fs.getDoc(ref);if(!snap.exists()||snap.data().status!=='LOBBY')throw new Error('This room is unavailable or the round has already started.');await fs.updateDoc(ref,{['players.'+uid]:{name:myName.slice(0,20),score:0}});subscribe();}catch(error){root.querySelector('#join-message').textContent=error.message;button.disabled=false;button.textContent='Join the room ↗';}};
+    root.querySelector('form').onsubmit=async e=>{e.preventDefault();code=root.querySelector('#player-code').value.trim().toUpperCase();myName=root.querySelector('#player-nick').value.trim();const button=root.querySelector('button');button.disabled=true;button.textContent='Joining…';try{if(!/^[A-Z]{4}$/.test(code)||myName.length<2)throw new Error('Enter a four-letter code and a nickname.');await service();ref=fs.doc(window.db,'group_rooms',code);await fs.runTransaction(window.db,async tx=>{
+        const snap=await tx.get(ref);
+        const current=snap.exists()?normalizeRoom(snap.data()):null;
+        if(!current||current.status==='GAMEOVER')throw new Error('This room is unavailable. Ask the host for a new code.');
+        if(current.players[uid]){myName=current.players[uid].name;return;}
+        if(current.status!=='LOBBY')throw new Error('This round has already started. Join the next one.');
+        tx.update(ref,{['players.'+uid]:{name:myName.slice(0,20),score:0}});
+      });
+      try{sessionStorage.setItem('qr_room_seat',JSON.stringify({code,name:myName}));history.replaceState(null,'','/play.html?code='+code);}catch{}
+      subscribe();}catch(error){root.querySelector('#join-message').textContent=error.message;button.disabled=false;button.textContent='Join the room ↗';}};
+    try{
+      const seat=JSON.parse(sessionStorage.getItem('qr_room_seat'));
+      if(seat?.code===initial&&/^[A-Z]{4}$/.test(initial)&&typeof seat.name==='string'){
+        root.querySelector('#player-nick').value=seat.name;
+        const resume=root.querySelector('button');
+        resume.textContent='Rejoin room';
+        if(performance.getEntriesByType('navigation')[0]?.type==='reload')root.querySelector('form').requestSubmit();
+      }
+    }catch{}
   }
   window.addEventListener('pagehide',()=>{clearInterval(tick);unsubscribe?.();});
   role==='host'?host():player();

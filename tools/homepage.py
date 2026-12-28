@@ -28,6 +28,9 @@ def build_home(catalog, card, page):
         games=[by_url[url] for url in section['games']]
         title=escape(section['title'])
         slug=section['id']
+        if slug=='quick-games':
+            featured=[g for g in catalog if g.get('new_game')][:2]
+            games=featured+games[len(featured):]
         body+=f'''<section class="night-shelf" id="{slug}" aria-labelledby="{slug}-title">
         <div class="night-head"><h2 id="{slug}-title">{title}</h2><a href="{escape(section['link'])}">{escape(section['linkLabel'])} <span aria-hidden="true">→</span></a></div>
         <div class="r-grid">{''.join(card(g,i) for i,g in enumerate(games))}</div></section>'''

@@ -19,8 +19,15 @@ test('home is readable, responsive and links to real games',async({page},info)=>
   expect(errors).toEqual([]);await page.screenshot({path:path.join('test-results','home-'+info.project.name+'.png'),fullPage:true});
 });
 test('library search, category filters and empty state work',async({page})=>{
-  await page.goto('/categories.html');await essential(page);await page.getByRole('searchbox',{name:'Search games'}).fill('ladder');await expect(page.locator('.r-card:visible')).toHaveCount(1);await expect(page.locator('.r-card:visible')).toContainText('Word Ladder');
-  await page.getByRole('searchbox').fill('not-a-real-game');await expect(page.getByRole('heading',{name:'No games found.'})).toBeVisible();await page.getByRole('searchbox').fill('');await page.getByRole('button',{name:'Word games',exact:true}).click();await expect(page.locator('.r-card:visible')).toHaveCount(6);
+  await page.goto('/categories.html');await essential(page);await page.getByRole('searchbox',{name:'Search games'}).fill('ladder');await expect(page.getByRole('heading',{name:'Word Ladder',exact:true})).toBeVisible();
+  expect(await page.locator('.r-card:visible').evaluateAll(cards=>cards.every(c=>(c.dataset.title+' '+c.dataset.tags).toLowerCase().includes('ladder')))).toBeTruthy();
+  await page.getByRole('searchbox').fill('not-a-real-game');await expect(page.getByRole('heading',{name:'No games found.'})).toBeVisible();await page.getByRole('searchbox').fill('');await page.getByRole('button',{name:'Word games',exact:true}).click();
+  const catalog=[...require('../../site/catalog.json'),...require('../../site/ten-games.json')];
+  const collections=require('../../site/collections.json');
+  const words=new Set(catalog.filter(g=>g.kind==='words').map(g=>g.url));
+  for(const collection of Object.values(collections))for(const [,url,,kind] of collection.games)if(kind==='words')words.add(url);
+  const keys=await page.locator('.r-card:visible').evaluateAll(cards=>cards.map(c=>c.dataset.key));
+  expect(keys.sort()).toEqual([...words].sort());
   await page.getByRole('combobox',{name:'Sort games'}).selectOption('az');const titles=await page.locator('.r-card:visible h3').allTextContents();expect(titles).toEqual([...titles].sort((a,b)=>a.localeCompare(b)));
 });
 test('ten-question round saves one honest result with an answer review',async({page})=>{

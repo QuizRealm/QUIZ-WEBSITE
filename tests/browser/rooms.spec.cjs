@@ -21,7 +21,13 @@ test('host and player can complete a round and the host can resume after refresh
   await player.goto('http://127.0.0.1:4173/play.html?code=ABCD');await player.getByRole('textbox',{name:'Nickname'}).fill('Curious guest');await player.getByRole('button',{name:'Join the room'}).click();await expect(player.getByRole('heading',{name:'Welcome, Curious guest.'})).toBeVisible();
   await host.reload();await expect(host.getByRole('heading',{name:'Join with ABCD'})).toBeVisible();await expect(host.getByRole('button',{name:'Start the round'})).toBeEnabled();await host.getByRole('button',{name:'Start the round'}).click();
   for(let i=0;i<10;i++){
-   await expect(player.locator('[data-room-answer]')).toHaveCount(4);const correct=store.get('group_rooms/ABCD').question.correctIndex;await player.locator(`[data-room-answer="${correct}"]`).click();await expect(player.getByRole('heading',{name:'Answer received.'})).toBeVisible();await host.getByRole('button',{name:'Reveal the answer'}).click();await expect(player.getByText('Correct. One point!',{exact:false})).toBeVisible();await host.getByRole('button',{name:i===9?'Finish the round':'Next question'}).click();
+   await expect(player.locator('[data-room-answer]')).toHaveCount(4);const correct=store.get('group_rooms/ABCD').question.correctIndex;await player.locator(`[data-room-answer="${correct}"]`).click();await expect(player.getByRole('heading',{name:'Answer received.'})).toBeVisible();if(i===2){
+    await player.reload();
+    await expect(player.getByRole('heading',{name:'Answer received.'})).toBeVisible();
+    await expect(player.locator('[data-room-answer]')).toHaveCount(0);
+    expect(store.get('group_rooms/ABCD').players['player-uid'].score).toBe(2);
+   }
+   await host.getByRole('button',{name:'Reveal the answer'}).click();await expect(player.getByText('Correct. One point!',{exact:false})).toBeVisible();await host.getByRole('button',{name:i===9?'Finish the round':'Next question'}).click();
   }
   await expect(player.getByRole('heading',{name:'That’s a round.'})).toBeVisible();expect(store.get('group_rooms/ABCD').players['player-uid'].score).toBe(10);const profile=await player.evaluate(()=>GameEngine.state);expect(profile.stats.games).toBe(1);expect(profile.history[0].accuracy).toBe(100);
   const corrupt=store.get('group_rooms/ABCD');corrupt.status='QUESTION';corrupt.index=0;corrupt.total='<img src=x onerror="window.__xss=1">';corrupt.deadline=Date.now()+30000;corrupt.answers={};await expect(player.getByRole('heading',{name:'The room sent an invalid update.'})).toBeVisible();expect(await player.evaluate(()=>window.__xss||0)).toBe(0);

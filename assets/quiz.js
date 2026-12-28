@@ -20,11 +20,12 @@
   const review=[];
   const attemptId=daily?'daily-'+new Date().toISOString().slice(0,10):'quiz-'+Date.now()+'-'+Math.random().toString(36).slice(2);
   const label=subject==='mixed'?'Mixed knowledge':(config[subject]?.label||subject.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[-_]/g,' '));
-  document.getElementById('quiz-topic').textContent=daily?'Today’s Daily Ten':label;
+  document.getElementById('quiz-topic').textContent=!questions.length?'Choose a quiz':daily?'The Daily Ten':label;
+  const roundUrl=daily?'/quiz.html?category=mixed&mode=daily':'/quiz.html?category='+encodeURIComponent(subject)+'&difficulty='+difficulty;
   function render(){
-    if(!questions.length){el.innerHTML='<div class="r-game-card"><h2>This topic is taking a break.</h2><p>Choose another topic from the library.</p><div class="r-actions"><a class="r-button" href="/categories.html">Find a quiz</a></div></div>';return;}
+    if(!questions.length){el.innerHTML='<div class="r-game-card"><h2>This quiz is unavailable.</h2><p>Try a mixed round or pick a different topic.</p><div class="r-actions"><a class="r-button" href="/quiz.html?category=mixed">Play mixed trivia</a><a class="r-button secondary" href="/categories.html?filter=trivia">Find a quiz</a></div></div>';return;}
     locked=false;const q=questions[index];
-    el.innerHTML=`<section class="r-game-card" aria-label="Quiz question"><div class="r-game-status"><span>Question ${index+1} of ${questions.length}</span><span>${score} correct · ${escape(difficulty)}</span></div><div class="r-progress" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="${questions.length}" aria-valuenow="${index}"><span style="width:${index/questions.length*100}%"></span></div><h2 class="r-question" tabindex="-1">${escape(q.question)}</h2><div class="r-options">${q.answers.map((a,i)=>`<button class="r-option" data-answer="${i}"><small>${String.fromCharCode(65+i)}</small><span>${escape(a.text)}</span></button>`).join('')}</div><div id="answer-feedback" aria-live="polite"></div></section>`;
+    el.innerHTML=`<section class="r-game-card" aria-label="Quiz question"><div class="r-game-status"><span>Question ${index+1} of ${questions.length}</span><span><b id="quiz-score">${score}</b> correct${daily?'':' · '+escape(difficulty)}</span></div><div class="r-progress" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="${questions.length}" aria-valuenow="${index}"><span style="width:${index/questions.length*100}%"></span></div><h2 class="r-question" tabindex="-1">${escape(q.question)}</h2><p class="hub-choice" id="quiz-hint">Choose one answer. No timer.</p><div class="r-options" role="group" aria-describedby="quiz-hint" aria-label="Choose an answer">${q.answers.map((a,i)=>`<button class="r-option" data-answer="${i}"><small>${String.fromCharCode(65+i)}</small><span>${escape(a.text)}</span></button>`).join('')}</div><div id="answer-feedback" aria-live="polite"></div></section>`;
     el.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>answer(Number(b.dataset.answer)));
     if(index>0)el.querySelector('.r-question').focus();
   }
@@ -32,14 +33,25 @@
     if(locked)return;locked=true;const q=questions[index],correct=q.answers[choice].correct;if(correct)score++;
     review.push({question:q.question,correct:q.answers.find(a=>a.correct).text,yours:q.answers[choice].text,ok:correct});
     el.querySelectorAll('[data-answer]').forEach((b,i)=>{b.disabled=true;if(q.answers[i].correct)b.classList.add('correct');else if(i===choice)b.classList.add('wrong');});
+    el.querySelector('#quiz-score').textContent=String(score);
+    const progress=el.querySelector('[role=progressbar]');
+    progress.setAttribute('aria-valuenow',String(index+1));
+    progress.firstElementChild.style.width=(index+1)/questions.length*100+'%';
+    el.querySelector('#quiz-hint').textContent=correct?'Correct!':'Look for the check mark to see the answer.';
+    el.querySelector('.correct small').textContent='✓';
+    if(!correct)el.querySelector('.wrong small').textContent='×';
     const feedback=el.querySelector('#answer-feedback');feedback.className='r-feedback';
     feedback.innerHTML=`<p><strong>${correct?'Correct!':'The answer is '+escape(q.answers.find(a=>a.correct).text)+'.'}</strong>${q.explanation?' '+escape(q.explanation):''}</p><div class="r-actions"><button class="r-button" id="quiz-next">${index===questions.length-1?'See my results':'Next question'} <span aria-hidden="true">→</span></button></div>`;
-    feedback.querySelector('button').onclick=()=>{index++;index<questions.length?render():finish();};feedback.querySelector('button').focus();
+    feedback.querySelector('button').onclick=event=>{
+      if(!event.currentTarget.isConnected||event.currentTarget.disabled)return;
+      event.currentTarget.disabled=true;
+      index++;index<questions.length?render():finish();
+    };feedback.querySelector('button').focus();
   }
   function finish(){
     const recorded=window.GameEngine?.completeGame(daily?'Daily Challenge':label+' Quiz',score,questions.length,{daily,attemptId,gameId:daily?'daily':'trivia/'+subject});
-    el.innerHTML=`<section class="r-game-card r-result-card"><span class="r-eyebrow" style="justify-content:center">Round complete</span><h2>${score===questions.length?'A clean sweep.':score>=questions.length*.7?'Nicely played.':'Curiosity wins.'}</h2><div class="r-result-score">${score}<span style="font-size:30px;color:var(--r-muted)"> / ${questions.length}</span></div><p>${recorded?'Your XP and results have been saved in this browser.':daily?'Today’s challenge is already in your history. Replays are always welcome.':'Your round is complete.'}</p><div class="r-actions"><a class="r-button" href="/quiz.html?category=${encodeURIComponent(subject)}&difficulty=${difficulty}">Play another round</a><a class="r-button secondary" href="/profile.html">My progress</a><button class="r-button secondary" id="share-score">Copy result</button></div><p class="r-footnote" id="share-status" aria-live="polite"></p></section><section class="r-prose r-section"><h2>Your answer review</h2>${review.map((r,i)=>`<details><summary>${r.ok?'✓':'○'} ${i+1}. ${escape(r.question)}</summary><p>Correct answer: <strong>${escape(r.correct)}</strong>${r.ok?'':`<br>Your answer: ${escape(r.yours)}`}</p></details>`).join('')}</section>`;
-    el.querySelector('#share-score').onclick=async()=>{const text=`I scored ${score}/${questions.length} on ${daily?'TheQuizRealm’s Daily Ten':label+' on TheQuizRealm'}. Try it: https://thequizrealm.com/${daily?'daily.html':'quiz.html?category='+encodeURIComponent(subject)}`;try{await navigator.clipboard.writeText(text);el.querySelector('#share-status').textContent='Result copied. Share it with a friend.';}catch{el.querySelector('#share-status').textContent=text;}};
+    el.innerHTML=`<section class="r-game-card r-result-card"><span class="r-eyebrow" style="justify-content:center">Round complete</span><h2>${score===questions.length?'A clean sweep.':score>=questions.length*.7?'Nicely played.':'Curiosity wins.'}</h2><div class="r-result-score">${score}<span style="font-size:30px;color:var(--r-muted)"> / ${questions.length}</span></div><p>${recorded?'Your XP and results have been saved in this browser.':daily?'Today’s challenge is already in your history. Replays are always welcome.':'Your round is complete.'}</p><div class="r-actions"><a class="r-button" href="${escape(roundUrl)}">${daily?'Replay the Daily Ten':'Play another round'}</a><a class="r-button secondary" href="/profile.html">My progress</a><button class="r-button secondary" id="share-score">Copy result</button></div><p class="r-footnote" id="share-status" aria-live="polite"></p></section><section class="r-prose r-section"><h2>Your answer review</h2>${review.map((r,i)=>`<details><summary>${r.ok?'✓':'○'} ${i+1}. ${escape(r.question)}</summary><p>Correct answer: <strong>${escape(r.correct)}</strong>${r.ok?'':`<br>Your answer: ${escape(r.yours)}`}</p></details>`).join('')}</section>`;
+    el.querySelector('#share-score').onclick=async()=>{const text=`I scored ${score}/${questions.length} on ${daily?'TheQuizRealm’s Daily Ten':label+' on TheQuizRealm'}. Try it: https://thequizrealm.com${roundUrl}`;try{await navigator.clipboard.writeText(text);el.querySelector('#share-status').textContent='Result copied. Share it with a friend.';}catch{el.querySelector('#share-status').textContent=text;}};
     el.querySelector('h2').tabIndex=-1;el.querySelector('h2').focus();
   }
   document.addEventListener('keydown',event=>{if(locked||event.repeat||event.ctrlKey||event.altKey||event.metaKey||/input|textarea|select/i.test(document.activeElement?.tagName))return;const i=['1','2','3','4'].indexOf(event.key);if(i>=0&&questions[index]?.answers[i])answer(i);});
