@@ -2,17 +2,50 @@
   'use strict';
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const engine=window.GameEngine;
+  const favorites=[...document.querySelectorAll('.r-card .night-fav')];
+  for(const button of favorites){
+    const card=button.closest('.r-card');
+    button.hidden=!engine;
+    button.addEventListener('click',()=>engine.toggleFavorite(card.dataset.key));
+  }
   const library=document.getElementById('library-grid');
   if(library){
     const cards=[...library.querySelectorAll('[data-title]')];let kind=library.dataset.kind||'all';
     const search=document.getElementById('game-search'),sort=document.getElementById('game-sort'),count=document.getElementById('library-count');
-    function apply(){const query=(search?.value||'').toLowerCase().trim();let visible=cards.filter(c=>(kind==='all'||c.dataset.kind===kind)&&(c.dataset.title+' '+c.dataset.tags).toLowerCase().includes(query));cards.forEach(c=>c.hidden=!visible.includes(c));if(sort?.value==='az')visible.sort((a,b)=>a.dataset.title.localeCompare(b.dataset.title));else visible.sort((a,b)=>Number(a.dataset.order)-Number(b.dataset.order));visible.forEach(c=>library.append(c));count.textContent=`${visible.length} ${visible.length===1?'game':'games'} to explore`;document.getElementById('library-empty').hidden=visible.length>0;}
+    function apply(){const saved=new Set(engine?.getUserSnapshot().favorites||[]);const query=(search?.value||'').toLowerCase().trim();let visible=cards.filter(c=>(kind==='all'?c.dataset.kind!=='date':kind==='saved'?saved.has(c.dataset.key):c.dataset.kind===kind)&&(c.dataset.title+' '+c.dataset.tags).toLowerCase().includes(query));cards.forEach(c=>c.hidden=!visible.includes(c));if(sort?.value==='az')visible.sort((a,b)=>a.dataset.title.localeCompare(b.dataset.title));else visible.sort((a,b)=>Number(a.dataset.order)-Number(b.dataset.order));visible.forEach(c=>library.append(c));count.textContent=`${visible.length} ${visible.length===1?'game':'games'} to explore`;document.getElementById('library-empty').hidden=visible.length>0;}
+    window.addEventListener('realm:progress',apply);
     search?.addEventListener('input',apply);sort?.addEventListener('change',apply);
     document.querySelectorAll('[data-filter]').forEach(button=>button.onclick=()=>{kind=button.dataset.filter;document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));apply();});
     const initial=new URLSearchParams(location.search).get('filter');if(initial)document.querySelector(`[data-filter="${CSS.escape(initial)}"]`)?.click();apply();
   }
   function renderProgress(){
     if(!engine)return;const s=engine.getUserSnapshot();
+    const saved=new Set(s.favorites);
+    for(const button of favorites){
+      const card=button.closest('.r-card'),active=saved.has(card.dataset.key);
+      button.setAttribute('aria-pressed',String(active));
+      button.setAttribute('aria-label',(active?'Remove from favorites · ':'Save ')+card.dataset.title);
+      button.title=active?'Remove from favorites':'Save to favorites';
+    }
+    const picks=document.getElementById('saved-games');
+    if(picks){
+      const games=JSON.parse(document.getElementById('profile-library').textContent);
+      const gameFor=h=>games.find(g=>h.key===g.key||(!h.key&&h.game===g.title));
+      const link=(g,note='')=>'<a href="/'+esc(g.url)+'">'+esc(g.title)+'<small>'+esc(note||'Play again')+' →</small></a>';
+      const list=games.filter(g=>saved.has(g.key));
+      picks.innerHTML=list.length?list.map(g=>link(g,'Open')).join(''):'<p>Tap the heart on a game to keep it here.</p>';
+      const best=new Map();
+      for(const h of s.history){
+        const g=gameFor(h);
+        if(!g||h.accuracy===null||h.total<1)continue;
+        if(!best.has(g)||best.get(g).accuracy<h.accuracy)best.set(g,h);
+      }
+      const highlights=document.getElementById('best-games');
+      highlights.parentElement.hidden=!best.size;
+      highlights.innerHTML=[...best].reverse().slice(0,6).map(([g,h])=>link(g,h.score+' / '+h.total+' · '+h.accuracy+'%')).join('');
+      const form=document.querySelector('#nickname-form input');
+      if(form!==document.activeElement)form.value=s.nickname;
+    }
     const stats=document.getElementById('player-stats');
     if(stats)stats.innerHTML=[['Level',s.level],['Total XP',s.xp.toLocaleString()],['Games finished',s.stats.games],['Day streak',s.streak]].map(([label,value])=>`<div class="r-stat"><strong>${value}</strong><span>${label}</span></div>`).join('');
     const name=document.getElementById('player-name');if(name)name.textContent=s.nickname;

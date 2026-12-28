@@ -143,7 +143,7 @@ class FriendlyText(HTMLParser):
 changed=[];removed=0
 for path in ROOT.glob('*.html'):
     text=path.read_text(encoding='utf-8-sig');original=text
-    if '<body class="realm-page">' in text or 'http-equiv="refresh"' in text:continue
+    if 'class="realm-page' in text or 'http-equiv="refresh"' in text:continue
     parser=build.Spans(text);parser.feed(text);edits=[]
     for tag,attrs,start,end,_,_ in parser.spans:
         if tag!='section' or attrs.get('id'):continue

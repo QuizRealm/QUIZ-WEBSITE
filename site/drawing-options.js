@@ -1,0 +1,21 @@
+const PICT_CATEGORIES = {
+  food:       { label: "Food & Drinks",        icon: "🍕" },
+  sports:     { label: "Sports",               icon: "🏀" },
+  household:  { label: "Household Items",      icon: "🛋️" },
+  jobs:       { label: "Jobs & Professions",   icon: "👩‍⚕️" },
+  objects:    { label: "Everyday Objects",     icon: "📦" },
+  nature:     { label: "Nature & Weather",     icon: "⛰️" },
+  movies:     { label: "Famous Movies",        icon: "🎬" },
+  characters: { label: "Famous Characters",    icon: "⭐" },
+  places:     { label: "Places & Landmarks",   icon: "🌍" },
+  fantasy:    { label: "Fantasy & Mythology",  icon: "🐉" },
+  actions:    { label: "Actions / Verbs",      icon: "🏃" },
+  transport:  { label: "Transportation",       icon: "🚗" },
+  emotions:   { label: "Emotions",             icon: "😊" },
+  kids:       { label: "Kids & Cartoons",      icon: "🧸" },
+  tech:       { label: "Tech & Electronics",   icon: "💻" },
+  fashion:    { label: "Clothes & Fashion",    icon: "👗" },
+  holidays:   { label: "Holidays & Parties",   icon: "🎉" },
+  school:     { label: "School & Office",      icon: "📚" },
+  random:     { label: "Random Easy Words",    icon: "🎲" }
+};

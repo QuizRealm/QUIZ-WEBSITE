@@ -18,10 +18,14 @@
     {id:'thousand_xp', title:'Making progress', description:'Earn 1,000 XP.', goal:1000, metric:'xp'},
     {id:'level_ten', title:'Realm explorer', description:'Reach level ten.', goal:10, metric:'level'}
   ];
+  const validKey=k=>typeof k==='string' && /^[a-z0-9][a-z0-9_./-]{0,99}$/i.test(k);
+  const oldNames={'Solar Grid':'Tango Logic','Vortex Cross':'Mini Crossword','Crossword 15x15':'Crossword 15×15','Cryptex (Wordle)':'Cryptex','Which Came First':'Which Came First?'};
+  const displayName=n=>Object.hasOwn(oldNames,n)?oldNames[n]:n;
   function clean(value) {
     const v = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
-    const history = Array.isArray(v.history) ? v.history.filter(h => h && typeof h.game === 'string' && Number.isFinite(Number(h.timestamp))).slice(-200).map(h => ({id:String(h.id || h.timestamp).slice(0,100),game:h.game.slice(0,100),score:finite(h.score),total:finite(h.total),accuracy:h.accuracy == null ? null : finite(h.accuracy,100),xp:finite(h.xp,10000),timestamp:Number(h.timestamp),daily:Boolean(h.daily)})) : [];
-    return {version:3,nickname:String(v.nickname || 'Curious Player').replace(/[<>]/g,'').slice(0,24),avatarSeed:String(v.avatarSeed || 'Player').slice(0,100),xp:finite(v.xp),history,stats:{games:Math.max(history.length,finite(v.stats?.games)),variety:Array.isArray(v.stats?.variety) ? v.stats.variety.filter(x=>typeof x==='string').slice(0,500) : [...new Set(history.map(h=>h.game))],perfect:finite(v.stats?.perfect)},badges:Array.isArray(v.badges) ? v.badges.filter(x=>typeof x==='string').slice(0,100) : [],streak:finite(v.streak,10000),bestStreak:finite(v.bestStreak || v.streak,10000),lastPlayed:/^\d{4}-\d{2}-\d{2}$/.test(v.lastPlayed || '') ? v.lastPlayed : null,dailyDates:Array.isArray(v.dailyDates) ? [...new Set(v.dailyDates.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)))].slice(-400) : []};
+    const history = Array.isArray(v.history) ? v.history.filter(h => h && typeof h.game === 'string' && Number.isFinite(Number(h.timestamp))).slice(-200).map(h => ({id:String(h.id || h.timestamp).slice(0,100),game:displayName(h.game.slice(0,100)),key:validKey(h.key)?h.key:null,score:finite(h.score),total:finite(h.total),accuracy:h.accuracy == null ? null : finite(h.accuracy,100),xp:finite(h.xp,10000),timestamp:Number(h.timestamp),daily:Boolean(h.daily)})) : [];
+    const favorites=[...new Set(Array.isArray(v.favorites)?v.favorites.filter(validKey):[])].slice(-500);
+    return {version:3,favorites,nickname:String(v.nickname || 'Curious Player').replace(/[<>]/g,'').slice(0,24),avatarSeed:String(v.avatarSeed || 'Player').slice(0,100),xp:finite(v.xp),history,stats:{games:Math.max(history.length,finite(v.stats?.games)),variety:Array.isArray(v.stats?.variety) ? [...new Set(v.stats.variety.filter(x=>typeof x==='string').map(displayName))].slice(0,500) : [...new Set(history.map(h=>h.game))],perfect:finite(v.stats?.perfect)},badges:Array.isArray(v.badges) ? v.badges.filter(x=>typeof x==='string').slice(0,100) : [],streak:finite(v.streak,10000),bestStreak:finite(v.bestStreak || v.streak,10000),lastPlayed:/^\d{4}-\d{2}-\d{2}$/.test(v.lastPlayed || '') ? v.lastPlayed : null,dailyDates:Array.isArray(v.dailyDates) ? [...new Set(v.dailyDates.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)))].slice(-400) : []};
   }
   let state;
   try { state = clean(JSON.parse(root.localStorage.getItem(KEY))); } catch { state = clean(); }
@@ -63,17 +67,31 @@
     const xp=pendingXP || (Number.isFinite(extra.xp) ? finite(extra.xp,10000) : Math.min(200,20+(valid ? Math.round(80*Number(score)/Number(total)) : 30)));
     if(!pendingXP)state.xp+=xp;
     pendingXP=0;
-    state.history.push({id,game:String(game || 'Game').slice(0,100),score:finite(score),total:finite(total),accuracy,xp,timestamp:Date.now(),daily:Boolean(extra.daily)});
+    game=displayName(String(game||'Game'));
+    const key=extra.daily?'daily.html':extra.gameId||root.location?.pathname?.split('/').pop();
+    state.history.push({id,key:validKey(key)?key:null,game:String(game || 'Game').slice(0,100),score:finite(score),total:finite(total),accuracy,xp,timestamp:Date.now(),daily:Boolean(extra.daily)});
     state.history=state.history.slice(-200);state.stats.games++;
     if(!state.stats.variety.includes(String(game)))state.stats.variety.push(String(game));
     if(valid && Number(total)>=5 && Number(score)===Number(total))state.stats.perfect++;
     playedToday();
     if(extra.daily && !state.dailyDates.includes(dailyKey()))state.dailyDates.push(dailyKey());
     save();
-    if(root.RealmPrivacy?.analyticsAllowed())root.dataLayer?.push({event:'game_complete',game_name:String(game||'Game').slice(0,100),game_mode:extra.daily?'daily':'standard',...(valid?{game_score:finite(score),game_total:finite(total)}:{})});
+    engine.trackEvent('game_complete',{game_name:String(game||'Game').slice(0,100),game_mode:extra.daily?'daily':'standard',...(valid?{game_score:finite(score),game_total:finite(total)}:{})});
     return true;
   }
+  let attempt=null;
+  function beginRound(name){
+    attempt={name,id:Date.now()+'-'+Math.random().toString(36).slice(2),done:false};
+    engine.trackEvent('game_start',{game_name:name,game_type:'game'});
+  }
+  function finishRound(name,score,total){
+    if(!attempt||attempt.name!==name)beginRound(name);
+    if(attempt.done)return false;
+    attempt.done=true;
+    return record(name,score,total,{scored:total>0,attemptId:attempt.id});
+  }
   const engine={
+    beginRound,finishRound,
     version:3,init:updateHeader,getUserSnapshot:snapshot,dayKey,dailyKey,badges,
     get state(){return snapshot();},
     addXP(amount){const xp=finite(amount,10000);if(!xp)return;state.xp+=xp;pendingXP+=xp;save();},
@@ -81,9 +99,23 @@
     completeGame(game,score,total,extra={}) { return record(game,score,total,extra); },
     completeDailyChallenge(score=0,total=10){if(state.dailyDates.includes(dailyKey()))return false;return record('Daily Challenge',score,total,{daily:true,attemptId:'daily-'+dailyKey()});},
     unlockAchievement(){save();},
-    trackEvent(name,data={}) { if(root.RealmPrivacy?.analyticsAllowed())root.dataLayer?.push({event:name,...data}); },
+    trackEvent(name,data={}) { if(!root.RealmPrivacy?.analyticsAllowed())return;
+      if(name==='game_start'||name==='game_complete'){
+        const fields={send_to:'G-JJNQCVEXT1'};
+        for(const k of ['game_name','game_type','game_mode','category_id','game_score','game_total']){
+          if(typeof data[k]==='string')fields[k]=data[k].slice(0,100);
+          else if(Number.isFinite(data[k]))fields[k]=data[k];
+        }
+        root.gtag?.('event',name,fields);
+      }else root.dataLayer?.push({event:name,...data}); },
     updateHeaderUI:updateHeader,
     achievementProgress(){const m=metrics();return badges.map(b=>({...b,current:Math.min(b.goal,m[b.metric]),unlocked:state.badges.includes(b.id)}));},
+    toggleFavorite(key){
+      if(!validKey(key))return false;
+      const active=!state.favorites.includes(key);
+      state.favorites=active?[...state.favorites,key].slice(-500):state.favorites.filter(k=>k!==key);
+      save();return active;
+    },
     setNickname(name){state.nickname=String(name||'Curious Player').replace(/[<>]/g,'').trim().slice(0,24)||'Curious Player';save();},
     exportData(){return JSON.stringify(state,null,2);},
     importData(text){if(typeof text!=='string'||text.length>1000000)throw new Error('Choose a TheQuizRealm backup smaller than 1 MB.');const data=JSON.parse(text);if(data.version!==3||!Array.isArray(data.history)||typeof data.xp!=='number')throw new Error('This is not a TheQuizRealm progress backup.');state=clean(data);seen=new Set(state.history.map(h=>h.id));pendingXP=0;save();},

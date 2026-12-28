@@ -24,12 +24,16 @@
     document.getElementById('qr-consent')?.remove();
     if(analytics)load();else if(loaded)location.reload();
   }
-  function show(){
+  function show(reopen=true){
     document.getElementById('qr-consent')?.remove();
     const el=document.createElement('section');el.id='qr-consent';el.className='qr-consent';el.setAttribute('aria-label','Privacy choices');
-    el.innerHTML='<div><strong>Your play, your choice.</strong><p>Progress stays in this browser. Optional analytics helps us improve the games. <a href="/privacy.html">Privacy details</a></p></div><div class="qr-consent-actions"><button type="button" data-choice="no">Essential only</button><button type="button" data-choice="yes">Allow analytics</button></div>';
-    el.querySelector('[data-choice="no"]').onclick=()=>choose(false);el.querySelector('[data-choice="yes"]').onclick=()=>choose(true);document.body.append(el);
+    el.innerHTML='<div><p>Allow optional analytics to help improve the games? <a href="/privacy.html">Privacy details</a></p></div><div class="qr-consent-actions"><button type="button" data-choice="no">Essential only</button><button type="button" data-choice="yes">Allow analytics</button></div>';
+    el.querySelector('[data-choice="no"]').onclick=()=>choose(false);el.querySelector('[data-choice="yes"]').onclick=()=>choose(true);const header=document.querySelector('quiz-header,quiz-home-header');
+    if(header)header.after(el);else document.body.prepend(el);
+    if(reopen){el.scrollIntoView({block:'center'});el.querySelector('button').focus({preventScroll:true});}
   }
   window.RealmPrivacy={analyticsAllowed:()=>Boolean(preference()?.analytics)&&!navigator.globalPrivacyControl,show,choose};
-  document.addEventListener('DOMContentLoaded',()=>{if(!preference()&&!navigator.globalPrivacyControl)show();else load();});
+  // Establish prior opt-in before deferred games announce the first round.
+  load();
+  document.addEventListener('DOMContentLoaded',()=>{if(!preference()&&!navigator.globalPrivacyControl)show(false);else load();});
 })();

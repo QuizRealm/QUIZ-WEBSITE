@@ -1,7 +1,7 @@
 const {spawnSync}=require('node:child_process');
 function run(command,args){const r=spawnSync(command,args,{stdio:'inherit',shell:false});if(r.error||r.status!==0){if(r.error)console.error(r.error.message);process.exit(r.status||1);}}
 const python=require('./python.cjs')();
-run(process.execPath,['tools/fix-data.cjs']);
+run(process.execPath,['tools/topics.cjs']);
 run(python,['tools/fix-legacy.py']);
 run(process.execPath,['tools/repair-game-results.cjs']);
 run(python,['tools/refresh-legacy.py']);

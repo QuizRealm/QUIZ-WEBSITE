@@ -15,3 +15,21 @@ test('streak increases on consecutive dates and resets after a missed day',()=>{
 test('non-scored arcade/reflection rounds cannot unlock a perfect quiz badge',()=>{const {engine}=load();engine.completeGame('Reaction Five',5,5,{scored:false});assert.ok(!engine.state.badges.includes('perfect_round'));assert.equal(engine.state.history[0].accuracy,null);});
 test('backups reject invalid data and escape imported player names',()=>{const {engine}=load();assert.throws(()=>engine.importData('{"xp":100}'));engine.setNickname('<script>name</script>');assert.ok(!engine.state.nickname.includes('<'));const backup=engine.exportData();engine.reset();engine.importData(backup);assert.equal(engine.state.nickname,'scriptname/script');assert.throws(()=>engine.importData('x'.repeat(1000001)));});
 test('badges derive from actual milestones and history keeps a bounded tail',()=>{const {engine}=load();for(let i=0;i<205;i++)engine.completeGame('Game '+i%6,2,5,{attemptId:String(i)});const s=engine.state;assert.equal(s.history.length,200);assert.equal(s.stats.games,205);assert.ok(s.badges.includes('explorer'));assert.ok(s.badges.includes('twenty_games'));engine.unlockAchievement('fake_badge');assert.ok(!engine.state.badges.includes('fake_badge'));});
+test('a replay earns XP once and saved games survive backup and restore',()=>{
+ const {engine}=load();
+ engine.beginRound('Test');
+ assert.equal(engine.finishRound('Test',5,5),true);
+ assert.equal(engine.finishRound('Test',5,5),false);
+ assert.equal(engine.state.xp,100);
+ engine.beginRound('Test');
+ engine.finishRound('Test');
+ assert.equal(engine.state.stats.games,2);
+ assert.equal(engine.state.stats.perfect,1);
+ engine.toggleFavorite('trivia/science');
+ const copy=engine.exportData();
+ engine.reset();
+ assert.equal(engine.state.favorites.length,0);
+ engine.importData(copy);
+ assert.equal(engine.state.favorites[0],'trivia/science');
+ assert.equal(engine.toggleFavorite('trivia/science'),false);
+});
