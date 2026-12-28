@@ -9,7 +9,7 @@ from game_help import help_bar
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = 'https://thequizrealm.com'
-DATE_PAGES = set(('dating-mirror toxic-radar-test seduction-test seduction-archetypes sensual-secrets '
+DATE_PAGES = set(('chemistry-sparks midnight-dilemmas pillow-talk-test paradox-duel dating-mirror toxic-radar-test seduction-test seduction-archetypes sensual-secrets '
                   'delusion-test ick-test green-flag-duel desi-red-flag-duel desi-couples-relationship-questions '
                   'flirty-questions-spicy-couples-games how-well-do-you-know-me-couples-game '
                   'would-you-rather-questions-couples fun-relationship-questions-couples-trivia '
@@ -95,6 +95,9 @@ def finish(name, text, catalog, collections, aliases=False):
     text=re.sub(r'<body\b',f'<body data-qr-view="{view}"',text,1,flags=re.I)
     if not aliases:text=plain(text)
     extras='<link rel="stylesheet" href="/assets/night.css">'
+    extra_css={'index':'discovery','categories':'library','duel-games':'duel-hub','quiz':'round-ui','duel':'round-ui'}.get(stem)
+    if extra_css:
+        extras+=f'<link rel="stylesheet" href="/assets/{extra_css}.css">'
     if 'id="ten-game"' in text:
         extras+='<link rel="stylesheet" href="/assets/ten-games.css">'
     if not aliases:

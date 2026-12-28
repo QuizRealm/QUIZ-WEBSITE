@@ -34,3 +34,13 @@ test('a topic can be added as one record and invalid input fails validation',()=
   assert.equal(round([q,{...q,question:' '+q.question.toUpperCase()}],{count:2}).length,0);
   q.options[1]=q.options[0];assert.throws(()=>validate(t));
 });
+test('identical prompts across all topics agree on the answer',()=>{
+ const answers=new Map();
+ for(const tiered of Object.values(banks))for(const deck of Object.values(tiered)){
+  for(const q of deck){
+   const answer=q.options[q.correctIndex];
+   if(answers.has(q.question))assert.equal(answer,answers.get(q.question),q.question);
+   answers.set(q.question,answer);
+  }
+ }
+});

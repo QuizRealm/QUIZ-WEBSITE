@@ -1,0 +1,24 @@
+const {test,expect}=require('@playwright/test');
+test('popular games expand, collapse, search the full list and keep date night separate',async({page})=>{
+  await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+  await page.goto('/categories.html');
+  await page.locator('[data-choice=no]').click();
+  const shown=page.locator('#library-grid article:visible');
+  await expect(shown).toHaveCount(8);
+  expect(await shown.evaluateAll(items=>items.slice(0,4).map(el=>el.dataset.key))).toEqual(['duel.html','quiz.html?category=mixed','group-hub.html','which-came-first.html']);
+  const more=page.locator('#library-more');
+  await more.click();
+  expect(await shown.count()).toBeGreaterThan(100);
+  await expect(page.locator('[data-kind=date]:visible')).toHaveCount(0);
+  await page.reload();
+  await expect(more).toHaveAttribute('aria-expanded','true');
+  await more.click();
+  await expect(shown).toHaveCount(8);
+  await page.locator('#game-search').fill('Tower Trek');
+  await expect(shown).toHaveCount(1);
+  await expect(shown).toContainText('Tower Trek');
+  await page.locator('#game-search').clear();
+  await page.locator('[data-filter=date]').click();
+  await expect(page.locator('[data-key="chemistry-sparks.html"]')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+});

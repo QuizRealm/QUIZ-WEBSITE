@@ -28,6 +28,8 @@
     const script=document.createElement('script');script.async=true;script.src='https://www.googletagmanager.com/gtm.js?id=GTM-ML3F7KLZ';document.head.append(script);
   }
   function choose(analytics){
+    // Stop buffered engagement on pagehide before reloading after withdrawal.
+    window['ga-disable-G-JJNQCVEXT1']=!analytics||Boolean(navigator.globalPrivacyControl);
     try{localStorage.setItem(KEY,JSON.stringify({analytics:Boolean(analytics),updated:new Date().toISOString()}));}catch{}
     window.gtag('consent','update',{...denied,analytics_storage:analytics?'granted':'denied'});
     document.getElementById('qr-consent')?.remove();

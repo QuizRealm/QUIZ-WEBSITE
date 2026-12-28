@@ -12,11 +12,59 @@
   if(library){
     const cards=[...library.querySelectorAll('[data-title]')];let kind=library.dataset.kind||'all';
     const search=document.getElementById('game-search'),sort=document.getElementById('game-sort'),count=document.getElementById('library-count');
-    function apply(){const saved=new Set(engine?.getUserSnapshot().favorites||[]);const query=(search?.value||'').toLowerCase().trim();let visible=cards.filter(c=>(kind==='all'?c.dataset.kind!=='date':kind==='saved'?saved.has(c.dataset.key):c.dataset.kind===kind)&&(c.dataset.title+' '+c.dataset.tags).toLowerCase().includes(query));cards.forEach(c=>c.hidden=!visible.includes(c));if(sort?.value==='az')visible.sort((a,b)=>a.dataset.title.localeCompare(b.dataset.title));else visible.sort((a,b)=>Number(a.dataset.order)-Number(b.dataset.order));visible.forEach(c=>library.append(c));count.textContent=`${visible.length} ${visible.length===1?'game':'games'} to explore`;document.getElementById('library-empty').hidden=visible.length>0;}
+    const more=document.getElementById('library-more'),heading=document.getElementById('library-title');
+    const limit=Number(library.dataset.limit)||Infinity;
+    const params=new URLSearchParams(location.search);
+    let expanded=params.get('show')==='all';
+    function apply(){
+      const saved=new Set(engine?.getUserSnapshot().favorites||[]);
+      const query=(search?.value||'').toLowerCase().trim();
+      const matches=cards.filter(c=>{
+        const type=kind==='all'?c.dataset.kind!=='date':kind==='saved'?saved.has(c.dataset.key):c.dataset.kind===kind;
+        return type&&(c.dataset.title+' '+c.dataset.tags).toLowerCase().includes(query);
+      });
+      const popular=more&&kind==='all'&&!query&&sort.value==='featured'&&matches.length>limit;
+      matches.sort(sort?.value==='az'?(a,b)=>a.dataset.title.localeCompare(b.dataset.title):(a,b)=>Number(a.dataset.order)-Number(b.dataset.order));
+      const visible=popular&&!expanded?matches.slice(0,limit):matches;
+      const showing=new Set(visible);
+      for(const c of cards)c.hidden=!showing.has(c);
+      if(visible.some((c,i)=>library.children[i]!==c)){
+        const fragment=document.createDocumentFragment();
+        visible.forEach(c=>fragment.append(c));library.prepend(fragment);
+      }
+      if(more){
+        more.hidden=!popular;
+        more.setAttribute('aria-expanded',String(expanded));
+        more.textContent=expanded?'Show fewer games':'See more games ('+(matches.length-limit)+')';
+        heading.textContent=query?'Search results':popular&&!expanded?'Popular games':kind==='all'?'All games':document.querySelector('[data-filter][aria-pressed=true]')?.textContent||'Games';
+      }
+      count.textContent=(visible.length===matches.length?'':visible.length+' of ')+matches.length+(matches.length===1?' game':' games');
+      document.getElementById('library-empty').hidden=visible.length>0;
+    }
+    more?.addEventListener('click',()=>{
+      expanded=!expanded;
+      const url=new URL(location.href);
+      if(expanded)url.searchParams.set('show','all');else url.searchParams.delete('show');
+      history.replaceState(null,'',url);
+      apply();
+      if(expanded){
+        const next=library.children[limit];
+        next?.querySelector('.night-play')?.focus({preventScroll:true});
+        next?.scrollIntoView({block:'start'});
+      }else more.scrollIntoView({block:'center'});
+    });
     window.addEventListener('realm:progress',apply);
     search?.addEventListener('input',apply);sort?.addEventListener('change',apply);
-    document.querySelectorAll('[data-filter]').forEach(button=>button.onclick=()=>{kind=button.dataset.filter;document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));apply();});
-    const initial=new URLSearchParams(location.search).get('filter');if(initial)document.querySelector(`[data-filter="${CSS.escape(initial)}"]`)?.click();apply();
+    const filters=[...document.querySelectorAll('[data-filter]')];
+    filters.forEach(button=>button.onclick=()=>{
+      kind=button.dataset.filter;
+      filters.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+      const url=new URL(location.href);
+      if(kind==='all')url.searchParams.delete('filter');else url.searchParams.set('filter',kind);
+      history.replaceState(null,'',url);
+      apply();
+    });
+    filters.find(button=>button.dataset.filter===params.get('filter'))?.click();apply();
   }
   function renderProgress(){
     if(!engine)return;const s=engine.getUserSnapshot();

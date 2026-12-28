@@ -1,0 +1,38 @@
+const {test,expect}=require('@playwright/test');
+test.beforeEach(async({page})=>{
+  await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+  await page.addInitScript(()=>localStorage.setItem('qr_consent_v1','{"analytics":false}'));
+});
+test('rematch keeps player settings, resets the board and awards only completed duels',async({page})=>{
+  await page.goto('/duel.html?category=science');
+  await expect(page.locator('link[href*="round-ui.css"]')).toHaveCount(1);
+  await page.setViewportSize({width:320,height:680});
+  await expect(page.locator('#duel-topic')).toHaveValue('science');
+  await page.locator('#duel-p1').fill('Alex & Sam');
+  await page.locator('#duel-p2').fill('Jordan');
+  await expect(page.locator('#duel-settings button')).toBeInViewport({ratio:1});
+  await page.locator('#duel-settings button').click();
+  for(let i=0;i<10;i++){
+    await expect(page.locator('.rd-score[aria-current]')).toContainText(i%2?'Jordan':'Alex & Sam');
+    await page.locator('#duel-ready').click();
+    await page.keyboard.press('1');
+    await page.locator('#duel-next').click();
+  }
+  await expect(page.locator('.rd-hub')).toHaveAttribute('href','/duel-games.html');
+  await page.locator('#duel-again').click();
+  await expect(page.locator('.rd-score strong')).toHaveText(['0 / 5','0 / 5']);
+  await expect(page.locator('.rd-score[aria-current]')).toContainText('Alex & Sam');
+  expect(await page.evaluate(()=>GameEngine.state.stats.games)).toBe(1);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+test('solo progress marks each answer and offers the same topic in a duel',async({page})=>{
+  await page.goto('/quiz.html?category=science');
+  await expect(page.locator('.rd-trail i')).toHaveCount(10);
+  for(let i=0;i<10;i++){
+    await page.keyboard.press('2');
+    await expect(page.locator('.rd-trail .hit,.rd-trail .miss')).toHaveCount(i+1);
+    await page.locator('#quiz-next').click();
+  }
+  await expect(page.locator('.rd-next a[href="/duel.html?category=science"]')).toBeVisible();
+  expect(await page.evaluate(()=>GameEngine.state.stats.games)).toBe(1);
+});

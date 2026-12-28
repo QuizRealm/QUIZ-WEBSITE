@@ -11,6 +11,7 @@ from datetime import date
 import json, re, shutil, time
 from homepage import build_home
 from extra_games import build_extra
+from duel_hub import build_duel_hub
 from night import game_card, finish, scrub, host_options, DATE_PAGES
 from rapid_page import build_rapid
 from sitemap import render_sitemap
@@ -66,7 +67,7 @@ def brand():
     return '<a class="qr-brand" href="/" aria-label="TheQuizRealm home"><img class="qr-brand-logo" src="/android-chrome-192x192.png" alt="" width="42" height="42"><span>TheQuiz<span class="qr-brand-realm">Realm</span></span></a>'
 
 def header(current=''):
-    links=[('categories.html','All games'),('duel.html','Two players'),('group-hub.html','Play together'),('daily.html','Daily Ten'),('game-guides.html','Guides')]
+    links=[('categories.html','All games'),('duel-games.html','Two players'),('group-hub.html','Play together'),('daily.html','Daily Ten'),('game-guides.html','Guides')]
     nav=''.join(f'<a href="/{url}"'+(' aria-current="page"' if current==url else '')+f'>{label}</a>' for url,label in links)
     return f'''<a class="qr-skip" href="#main-content">Skip to content</a><header class="qr-site-header"><div class="qr-header-inner">{brand()}<nav class="qr-header-nav" id="realm-nav" aria-label="Main navigation">{nav}</nav><a class="qr-player" href="/profile.html" aria-label="Your player progress"><span class="qr-player-dot" aria-hidden="true">✦</span><span>Level <b id="headerLevel">1</b></span><span class="qr-xp">· <span id="headerXP">0</span> XP</span></a><button class="qr-menu-toggle" type="button" aria-controls="realm-nav" aria-expanded="false">Menu</button></div></header>'''
 
@@ -120,7 +121,13 @@ def library_items():
         for game in games:
             if game['kind']!='guide':
                 unique.setdefault(game['url'],game)
-    return list(unique.values())
+    # Rank by the Nov 29–Dec 26 GA4 page-path report. Leave utility and guide routes out.
+    popular=['duel.html','quiz.html?category=mixed','group-hub.html','which-came-first.html',
+             'AVATAR_TRIBE.html','split-screen-trivia.html','daily.html','bollywood-frame-guesser.html']
+    unique['quiz.html?category=mixed']={'title':'Mixed Trivia','url':'quiz.html?category=mixed','image':'assets/brain.png','kind':'trivia','section':'Solo trivia','description':'Try ten questions from different topics.','tags':'solo mixed general knowledge','time':'3–5 min'}
+    unique.setdefault('AVATAR_TRIBE.html',{'title':'Avatar Tribe Quiz','url':'AVATAR_TRIBE.html','image':'assets/avatartribequiz.png','kind':'personality','section':'Personality quiz','description':'Choose how you would explore Pandora and find your tribe.','tags':'avatar pandora tribe personality','time':'3–5 min'})
+    priority=[unique.pop(k) for k in popular]
+    return priority+list(unique.values())
 
 def build_hubs():
     library=library_items()
@@ -132,6 +139,12 @@ def build_hubs():
         filters='<div class="r-filters" aria-label="Filter games"><button class="r-filter" data-filter="all" aria-pressed="true">All games</button>'+''.join(f'<button class="r-filter" data-filter="{k}" aria-pressed="false">{v}</button>' for k,v in KINDS.items() if any(g['kind']==k or (k=='date' and Path(g['url']).stem in DATE_PAGES) for g in items))+'</div>'
         filters=filters.replace('</div>','<button class="r-filter" data-filter="saved" aria-pressed="false">Favorites</button></div>')
         body=head('The game library',title,intro)+f'<div class="r-toolbar"><label class="r-hidden" for="game-search">Search games</label><input class="r-search" id="game-search" type="search" placeholder="Search games…" aria-label="Search games"><label class="r-hidden" for="game-sort">Sort games</label><select class="r-select" id="game-sort" aria-label="Sort games"><option value="featured">Picks</option><option value="az">A–Z</option></select></div>{filters}<p class="r-count" id="library-count" aria-live="polite">{len(items)} games to explore</p><div class="r-grid" id="library-grid">'+''.join(card(g,i) for i,g in enumerate(items))+'</div><div class="r-empty" id="library-empty" hidden><h2>No games found.</h2><p>Try a shorter search or choose another category.</p></div><section class="r-note r-section"><h2>A few ways to play</h2><p>Choose trivia for a ten-question round, words for clues and vocabulary, or logic for patterns and deduction. The Daily Ten gives everyone the same set for the day. Games with friends include both same-device play and a hosted room.</p><p>Every game is free to open. Individual game pages explain their controls and rules. For a complete list of topic collections and articles, visit the <a class="r-text-link" href="/directory.html">site directory</a>.</p></section>'
+        if filename=='categories.html':
+            callout='<a class="lib-duels" href="/duel-games.html"><span>1 vs 1</span><strong>Two-player games</strong><small>Explore all →</small></a>'
+            body=body.replace('<div class="r-toolbar">',callout+'<div class="r-toolbar">',1)
+            body=body.replace('<p class="r-count" id="library-count"', '<div class="lib-heading"><h2 id="library-title">Popular games</h2><p class="r-count" id="library-count"',1)
+            body=body.replace('</p><div class="r-grid" id="library-grid">','</p></div><div class="r-grid" id="library-grid" data-limit="8">',1)
+            body=body.replace('<div class="r-empty" id="library-empty"', '<div class="lib-controls"><button type="button" class="r-button secondary" aria-controls="library-grid" aria-expanded="false" id="library-more" hidden>See more games</button></div><div class="r-empty" id="library-empty"',1)
         page(filename,('Reflection Quizzes' if filename=='identity-lab.html' else 'Free Word & Logic Games' if filename=='arcade.html' else 'Free Browser Games & Trivia Library')+' | TheQuizRealm',intro,body)
     body=head('A small daily ritual','The Daily Ten','Answer ten questions at your own pace. Everyone gets the same set until midnight UTC.')
     body+='''<div class="r-split"><section class="r-daily-card"><div class="r-daily-top"><span id="daily-date">Today’s challenge</span><span class="r-live-pill">DAILY TEN</span></div><div class="r-orbit-art" aria-hidden="true"><span></span><span></span><span></span></div><div class="r-daily-bottom"><div><h2>Today’s challenge</h2><p>10 questions · No timer</p></div><a class="r-button go" href="/quiz.html?category=mixed&amp;mode=daily" aria-label="Start today’s Daily Ten">Play now</a></div></section><div class="r-note"><span class="r-eyebrow">Your daily progress</span><h2>One chance to earn XP each day</h2><p id="daily-status">Your first completed daily round earns XP. Replays are welcome.</p><p>Next set in <strong id="daily-countdown">00:00:00</strong> · resets at 00:00 UTC</p><div class="r-actions"><a class="r-button secondary" href="/profile.html">My progress →</a></div><p class="r-footnote">No account. No speed bonus. Take the time you need.</p></div></div><section class="r-prose r-section"><h2>How the Daily Ten works</h2><p>The daily round draws ten distinct questions from a curated set with short answer explanations. Choose one answer for each question, then review the correct answer before moving on. At the end, you can revisit every question and copy your result to challenge a friend.</p><p>The question set changes at midnight UTC, so people in different time zones can compare the same challenge. Your first completion on each date is recorded; replaying the same daily set does not award another completion. Your play streak uses the local date on your device and increases when you finish a game on consecutive days.</p><p>Progress is stored in this browser. You can export a backup from <a href="/profile.html">your player profile</a>. If you would rather choose a topic, try the <a href="/categories.html">game library</a> instead.</p></section>'''
@@ -417,6 +430,7 @@ def main():
     write('assets/daily-bank.js','/* Curated Daily Ten questions and answer explanations. */\nconst DAILY_BANK = '+json.dumps([{'question':q,'options':a,'correctIndex':0,'explanation':e} for q,a,e in daily],ensure_ascii=False,separators=(',',':'))+';')
     write('assets/nexus/puzzles.json',(ROOT/'site/nexus-puzzles.json').read_text(encoding='utf-8'))
     build_extra(CATALOG, page, card)
+    build_duel_hub(page,card,CATALOG)
     build_hubs();build_profiles();build_reflections();build_social();build_editorial();build_collections()
     build_rapid(page,head,related_for)
     removed=normalize_archive();build_aliases();build_directory();count=sitemap()

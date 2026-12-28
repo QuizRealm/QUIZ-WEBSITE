@@ -7,14 +7,24 @@ async function essential(page){const button=page.getByRole('button',{name:'Essen
 async function correctAnswer(page){
   const question=await page.locator('.r-question').textContent();
   const answer=await page.evaluate(text=>{const daily=typeof DAILY_BANK==='undefined'?[]:DAILY_BANK;const found=daily.find(q=>q.question===text);if(found)return found.options[found.correctIndex];for(const b of Object.values(QUESTION_BANKS)){const questions=Array.isArray(b)?b:Object.values(b).flat();const q=questions.find(q=>q.question===text);if(q)return q.options[q.correctIndex];}return null;},question);
-  expect(answer).not.toBeNull();await page.getByRole('button',{name:answer,exact:false}).filter({has:page.locator('span')}).first().click();
+  expect(answer).not.toBeNull();const button=page.locator('button.r-option').filter({has:page.getByText(answer,{exact:true})});
+  await expect(button).toHaveCount(1);await button.click();
 }
 test('home is readable, responsive and links to real games',async({page},info)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');await essential(page);
   await expect(page.getByRole('heading',{level:1})).toHaveText('Game nightstarts here.');await expect(page.getByRole('link',{name:'Play the Daily Ten',exact:false}).first()).toBeVisible();
-  for(const name of ['Trivia & knowledge','Word & logic games','Quick games','Games with friends','Personality & reflection quizzes','Explore by topic'])await expect(page.getByRole('heading',{level:2,name,exact:true})).toBeVisible();
+  await expect(page.locator('.night-hero .go')).toHaveAttribute('href','/duel.html');
+  await expect(page.locator('.night-hero .go')).toBeInViewport();
+  await expect(page.getByRole('heading',{name:'Popular games'})).toBeVisible();
+  expect(await page.locator('.home-popular .night-play').evaluateAll(as=>as.map(a=>a.getAttribute('href')))).toEqual(['/duel.html','/quiz.html?category=mixed','/group-hub.html','/which-came-first.html']);
+  await expect(page.getByRole('link',{name:'See more games',exact:true})).toHaveAttribute('href','/categories.html?show=all');
+  await expect(page.locator('.night-ways .home-duels')).toHaveAttribute('href','/duel-games.html');
+  const topics=page.locator('.home-fold summary').filter({hasText:'Explore by topic'});
+  await expect(page.locator('.night-topics')).toBeHidden();
+  await topics.click();await expect(page.locator('.night-topics')).toBeVisible();
+  await topics.click();await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
   await expect(page.locator('.qr-site-header .qr-brand')).toHaveText('TheQuizRealm');await expect(page.locator('.qr-site-header .qr-brand img')).toHaveAttribute('src','/android-chrome-192x192.png');
-  await expect(page.locator('.r-card')).toHaveCount(20);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+  await expect(page.locator('.r-card')).toHaveCount(4);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
   if(info.project.name==='mobile'){await page.getByRole('button',{name:'Menu',exact:true}).click();await expect(page.getByRole('navigation',{name:'Main navigation'})).toBeVisible();}
   expect(errors).toEqual([]);await page.screenshot({path:path.join('test-results','home-'+info.project.name+'.png'),fullPage:true});
 });
