@@ -85,8 +85,7 @@
     engine.trackEvent('game_start',{game_name:name,game_type:'game'});
   }
   function finishRound(name,score,total){
-    if(!attempt||attempt.name!==name)beginRound(name);
-    if(attempt.done)return false;
+    if(!attempt||attempt.name!==name||attempt.done)return false;
     attempt.done=true;
     return record(name,score,total,{scored:total>0,attemptId:attempt.id});
   }

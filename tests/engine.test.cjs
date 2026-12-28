@@ -33,3 +33,16 @@ test('a replay earns XP once and saved games survive backup and restore',()=>{
  assert.equal(engine.state.favorites[0],'trivia/science');
  assert.equal(engine.toggleFavorite('trivia/science'),false);
 });
+test('ignore missing, mismatched and repeated results, including after reload',()=>{
+ const {engine}=load();
+ assert.equal(engine.finishRound('Alpha',5,5),false);
+ engine.beginRound('Alpha');
+ engine.beginRound('Beta');
+ assert.equal(engine.finishRound('Alpha',5,5),false);
+ assert.equal(engine.finishRound('Beta',5,5),true);
+ assert.equal(engine.finishRound('Beta',5,5),false);
+ const restored=load(JSON.parse(engine.exportData())).engine;
+ assert.equal(restored.finishRound('Beta',5,5),false);
+ assert.equal(restored.state.xp,100);
+ assert.equal(restored.state.stats.games,1);
+});
