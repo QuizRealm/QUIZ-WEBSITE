@@ -22,7 +22,14 @@ for(const {slug,title} of require('../../site/arcade-five.json')){
       const has=id=>root.querySelector('[data-action="'+id+'"]:enabled');
       if(has('again'))return;
       if(has('next')){press('next');continue;}
-      if(slug==='windward'){
+      if(slug==='honeyfall'){
+        const fruit=root.querySelector('.hf-tile:not(:disabled)');
+        press(fruit.dataset.action);
+        press(fruit.dataset.action);
+      }else if(slug==='midnight-market'){
+        if(i===0)press('buy0');
+        press('night');
+      }else if(slug==='windward'){
         const s=root.innerText;
         const w=Number(s.match(/Wind (\d+)/)?.[1]||0)*(s.includes('headwind')?-1:1);
         for(const [key,val] of [['a',45],['p',Math.min(100,Number(s.match(/Flag (\d+)/)[1])-2*w)]]){
@@ -47,3 +54,41 @@ for(const {slug,title} of require('../../site/arcade-five.json')){
   expect(errors).toEqual([]);
  });
 }
+test('Midnight Market · bag limit, reset, forecast and sale',async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('qr_consent_v1',JSON.stringify({analytics:false})));
+  await page.goto('/midnight-market.html');
+  const action=id=>page.locator('[data-action="'+id+'"]');
+  await action('start').click();
+  const tip=(await page.locator('.mm-tip').innerText()).match(/(Chilli|Mint|Cinnamon) will cost (\d+)/);
+  const index=['Chilli','Mint','Cinnamon'].indexOf(tip[1]);
+  const stall=page.locator('.mm-stall').nth(index);
+  const price=parseInt(await stall.locator('strong small').innerText());
+  expect(Number(tip[2])).toBeGreaterThan(price);
+  await page.locator('#play-five').evaluate(root=>{
+    for(let i=0;i<8;i++)root.querySelector('[data-action=buy1]').click();
+  });
+  await expect(action('buy1')).toBeDisabled();
+  await action('undo').click();
+  await expect(page.locator('#play-five')).toContainText('60 coins');
+  await action('buy'+index).click();
+  await action('night').click();
+  await expect(stall.locator('strong small')).toContainText(tip[2]+' coins');
+  await action('sell'+index).click();
+  await expect(page.locator('#play-five')).toContainText((60-price+Number(tip[2]))+' coins');
+});
+
+test('Honeyfall · preview, confirmation and scoring',async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('qr_consent_v1',JSON.stringify({analytics:false})));
+  await page.goto('/honeyfall.html');
+  await page.getByText('Play now').first().click();
+  await page.locator('.hf-tile:enabled').first().click();
+  const fruit=page.locator('.hf-tile[aria-pressed=true]');
+  const size=await fruit.count();
+  expect(size).toBeGreaterThanOrEqual(2);
+  await expect(page.locator('.fnote')).toContainText('= '+size**2+' honey');
+  await expect(page.locator('#play-five')).toContainText('18 moves left');
+  await fruit.last().click();
+  await expect(page.locator('#play-five')).toContainText('17 moves left');
+  await expect(page.locator('.hf-meter')).toHaveAttribute('value',String(size**2));
+  await expect(page.locator('.hf-tile')).toHaveCount(36);
+});

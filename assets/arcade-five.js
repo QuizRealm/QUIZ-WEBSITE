@@ -227,6 +227,136 @@ function brunch(){
    }
    draw('You play gold. Choose a dashed fence.');
  }
- const games={'windward':wind,'pearl-descent':dive,'ink-loom':loom,'brunch-rush':brunch,'parcel-park':park};
+ function bestRun(value,unit){
+   const key='qr.arcade.best.'+game;
+   try{
+     const previous=Number(localStorage.getItem(key))||0;
+     if(value>previous)localStorage.setItem(key,String(value));
+     return value>previous&&previous?' New personal best!':' Best here: '+Math.max(value,previous)+' '+unit+'.';
+   }catch{return '';}
+ }
+
+ function honeyfall(){
+   const fruit=['🍓','🍇','🍊','🍏'],names=['strawberry','grapes','orange','apple'];
+   const cells=range(36).map(()=>pick(4));
+   let turns=18,honey=0,last=-1,bonus=0,selected=[],message='Pick a bunch of matching fruit.';
+   function group(start){
+     const found=new Set([start]);
+     for(const i of found){
+       for(const n of [i-6,i+6,i-1,i+1]){
+         if(cells[i]===cells[n] && (Math.abs(n-i)===6||Math.floor(i/6)===Math.floor(n/6)))found.add(n);
+       }
+     }
+     return [...found];
+   }
+   function nextBonus(type){
+     return last===-1||type===last?0:Math.min(15,bonus+5);
+   }
+   function harvest(type){
+     bonus=nextBonus(type);
+     const gain=selected.length**2+bonus;
+     last=type;
+     honey+=gain;
+     turns--;
+     if(!turns){
+       return result(Math.min(honey,600),600,honey>=600?'Golden harvest!':'Basket filled',
+         'You gathered '+honey+' honey in 18 moves.'+bestRun(honey,'honey'));
+     }
+     for(let x=0;x<6;x++){
+       const keep=range(6).map(y=>y*6+x).filter(i=>!selected.includes(i)).map(i=>cells[i]);
+       for(let y=5;y>=0;y--)cells[y*6+x]=keep.length?keep.pop():pick(4);
+     }
+     selected=[];
+     message='+'+gain+' honey! Switch fruit for +'+Math.min(15,bonus+5)+'.';
+   }
+   function draw(){
+     if(!cells.some((_,i)=>group(i).length>1)){
+       shuffle(cells);
+       if(!cells.some((_,i)=>group(i).length>1))cells[1]=cells[0];
+       message+=' Fresh bunches shuffled.';
+     }
+     const tiles=cells.map((type,i)=>{
+       const count=group(i).length;
+       return btn('p'+i,fruit[type],'hf-tile hf-'+type,
+         'aria-label="'+names[type]+', row '+(1+Math.floor(i/6))+', column '+(1+i%6)+', group of '+count+'" aria-pressed="'+selected.includes(i)+'" '+(count===1?'disabled':''));
+     });
+     paint(bar('🍯 '+honey+' / 600',turns+' moves left')+
+       '<progress class="hf-meter" max="600" value="'+honey+'" aria-label="Honey collected"></progress>'+
+       '<div class="hf-grid">'+tiles.join('')+'</div>'+
+       bar(last<0?'First harvest':'Last fruit '+fruit[last],'Switch bonus +'+(last<0?0:Math.min(15,bonus+5)))+
+       note(message)+back(),id=>{
+       const i=Number(id.slice(1)),type=cells[i];
+       if(selected.includes(i)){
+         harvest(type);
+         if(!finished)draw();
+         return;
+       }
+       selected=group(i);
+       const extra=nextBonus(type);
+       message=selected.length+' × '+selected.length+' + '+extra+' = '+(selected.length**2+extra)+' honey. Tap again to harvest.';
+       draw();
+     });
+   }
+   draw();
+ }
+
+ function market(){
+   const names=['Chilli','Mint','Cinnamon'],icons=['🌶️','🌿','🪵'];
+   const bands=[[4,12],[2,8],[8,20]];
+   const priceRow=()=>bands.map(([lo,hi])=>lo+pick(hi-lo+1));
+   const prices=range(10).map(priceRow);
+   const tips=range(9).map((_,d)=>{
+     // Keep a useful change visible, including on the opening night.
+     const choices=range(3).filter(i=>d===0?prices[1][i]>prices[0][i]:prices[d+1][i]!==prices[d][i]);
+     if(choices.length)return choices[pick(choices.length)];
+     const i=pick(3);
+     prices[d][i]=d===0?bands[i][0]:prices[d][i];
+     prices[d+1][i]=prices[d][i]===bands[i][1]?bands[i][0]:bands[i][1];
+     return i;
+   });
+   let day=0,cash=60,cart=[0,0,0],message='Start with the tip. Keep an eye on cart space.';
+   let opening={cash,cart:[...cart]};
+   const value=()=>cart.reduce((sum,n,i)=>sum+n*prices[day][i],cash);
+   function draw(){
+     const total=cart.reduce((a,b)=>a+b,0),tip=tips[day];
+     const forecast=day===9?'Closing night · all bags sell at today’s prices.':
+       'Tomorrow · '+names[tip]+' will cost '+prices[day+1][tip]+' coins';
+     const stalls=names.map((name,i)=>{
+       const price=prices[day][i],delta=day?price-prices[day-1][i]:0;
+       const change=day?(delta===0?'same':(delta>0?'↑ ':'↓ ')+Math.abs(delta)):'opening';
+       const control=(buy,disabled)=>btn((buy?'buy':'sell')+i,buy?'Buy':'Sell',buy?'mm-buy':'',
+         'aria-label="'+(buy?'Buy ':'Sell ')+name+'" '+(disabled?'disabled':''));
+       return '<div class="mm-stall"><strong>'+icons[i]+' '+name+'<small>'+price+' coins · '+change+'</small></strong>'+
+         '<span>'+cart[i]+'<small>held</small></span>'+control(false,!cart[i])+control(true,total===8||cash<price)+'</div>';
+     });
+     paint(bar('Night '+(day+1)+' / 10','Worth '+value()+' / 180')+
+       '<div class="mm-tip">'+forecast+'</div>'+bar(cash+' coins',total+' / 8 bags')+stalls.join('')+
+       note(message)+row(btn('undo','Reset trades')+gold('night',day===9?'Close market':'Next night'))+back(),id=>{
+       if(id==='night'){
+         if(day===9){
+           const coins=value();
+           return result(Math.min(180,coins),180,coins>=180?'Market master!':'Market closed',
+             'You finished with '+coins+' coins.'+bestRun(coins,'coins'));
+         }
+         const before=value();
+         day++;
+         opening={cash,cart:[...cart]};
+         const delta=value()-before;
+         message='Overnight change · '+(delta>0?'+':'')+delta+' coins.';
+       }else if(id==='undo'){
+         cash=opening.cash;cart=[...opening.cart];
+         message='Restored the start of this night.';
+       }else{
+         const i=Number(id.slice(-1)),buy=id.startsWith('buy');
+         cart[i]+=buy?1:-1;
+         cash+=buy?-prices[day][i]:prices[day][i];
+         message=(buy?'Bought ':'Sold ')+names[i]+' for '+prices[day][i]+' coins.';
+       }
+       draw();
+     });
+   }
+   draw();
+ }
+ const games={'honeyfall':honeyfall,'midnight-market':market,'windward':wind,'pearl-descent':dive,'ink-loom':loom,'brunch-rush':brunch,'parcel-park':park};
  intro();
 })();
