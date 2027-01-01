@@ -117,7 +117,7 @@ function brief() {
   focusView(30, 18, 3.3); Globe.setMarks([]); Globe.setArcs([]);
   sheet(`<p class="gkicker">Your mission</p><h1>Border Pass</h1>
   <p class="lead">It is 2026 in the world where Germany won. You arrive with a <b>Class C passport</b>, the lowest there is.</p>
-  <p>Investigate what this world did to the places it rules. Judge each one correctly and its true borders spread across your map. Earn Class A, then face the strike in Leopoldstadt.</p>
+  <p>Investigate what this world did to the places it rules. Each ruling reveals the ground it concerns. Correct calls earn points and wrong ones can cost seals. Earn Class A, then face the strike in Leopoldstadt.</p>
   <ul class="grules"><li><b>12 cases</b>, three regions, about six minutes</li><li><b>3 seals.</b> Two wrong calls in a region cost one</li><li><b>Stake a seal</b> to double a case's points</li></ul>
   <button class="primary big" data-g="begin">${S.began ? 'Continue' : 'Begin'}</button>
   ${S.began ? '<button data-g="restart">Start over</button>' : ''}`);
@@ -159,14 +159,14 @@ function answer(i, btn) {
   root.querySelectorAll('.gsheet button').forEach(b => b.disabled = true);
   const right = cur.options[i][0], id = cur.id, c = cases[id], [lat, lon] = at(id), from = S.score;
   let gained = 0, lost = false;
-  S.solved[id] = right;
+  S.solved[id] = right; S.gain ||= {};
   if (right) { S.streak++; gained = 100 * Math.min(3, S.streak) * (cur.stake ? 2 : 1); S.score += gained; }
   else {
     S.streak = 0;
     if (cur.stake) { S.seals--; lost = true; }
     else if (++S.slips >= 2) { S.seals--; S.slips = 0; lost = true; }
   }
-  save();
+  S.gain[id] = gained; save();
   root.querySelectorAll('.gcard').forEach((b, k) => { b.disabled = true; b.classList.add(cur.options[k][0] ? 'right' : 'wrong'); });
   btn.classList.add('picked'); sfx('stamp'); buzz(15);
   wait(550, () => { Globe.reveal(lat, lon, .17, 1100); sfx('wave'); });
@@ -268,7 +268,7 @@ function onClick(e) {
   if (g === 'sound') { muted = !muted; store.set('sfxOff', muted); hud(); return sfx('tick'); }
   if (g === 'begin') { sfx('boom'); S.began = true; save(); startMap(); return pick(); }
   if (g === 'restart') { clear(); S = fresh(); S.began = true; save(); hud(); startMap(); return pick(); }
-  if (g === 'retry') { sector().cases.forEach(([id]) => delete S.solved[id]); S.seals = 3; S.slips = 0; S.streak = 0; save(); hud(); startMap(); return pick(); }
+  if (g === 'retry') { sector().cases.forEach(([id]) => { S.score -= S.gain?.[id] || 0; delete S.gain?.[id]; delete S.solved[id]; }); S.seals = 3; S.slips = 0; S.streak = 0; save(); hud(); startMap(); return pick(); }
   if (g === 'case') return openCase(b.dataset.id);
   if (g === 'review') return review(b.dataset.id);
   if (g === 'back') return pick();

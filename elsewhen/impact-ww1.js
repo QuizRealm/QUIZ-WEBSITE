@@ -21,7 +21,7 @@ window.DEEP.ww1.impact = [
   'A Concert of Powers seats empires. Colonies and protectorates may watch from the gallery.'],
  ['truth-parade', 'The army that was never humbled', 'worse', 1,
   'Imperial Germany\'s army answered to the Kaiser more than to parliament, and victory would have raised its prestige enormously.',
-  'Uniform and rank stay at the centre of public life. Parliament wins control slowly, one chancellor at a time.'],
+  'Uniform and rank stay at the centre of public life. The generals never hand power back, and chancellors serve at their pleasure.'],
  ['truth-censor', 'Asking for a vote is a crime', 'worse', 2,
   'Occupied Belgium was governed by German military authorities, who censored the press and split Flemings from Walloons.',
   'Printing a ballot paper can still put you in a van.'],

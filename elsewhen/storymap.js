@@ -62,7 +62,10 @@ function projectBase(img) {
 }
 function load(ready) {
   onReady = ready;
-  coarse ||= build(Globe.data().topo);
+  /* use the globe's outlines when there is a globe, otherwise fetch them ourselves */
+  const shared = coarse ? null : Globe.data?.()?.topo;
+  if (shared) coarse = build(shared);
+  if (!coarse) fetch('countries-50m.json').then(r => r.json()).then(t => { coarse ||= build(t); onReady(); }).catch(e => console.error('map outlines', e));
   if (wanted) return;
   wanted = true;
   const img = new Image();
@@ -82,6 +85,7 @@ function clampY(view, h) {
 }
 /* view: {x, y, k} in map units, w and h in CSS pixels */
 function draw(g, view, w, h, dpr, {polities, selected, moving, faith, mark, names = [], avoid = []}) {
+  if (!coarse) return;
   view = {...view, y: clampY(view, h)};
   const layer = !moving && fine && view.k > w / 130 ? fine : coarse, set = lines(layer, polities), {k} = view, t = Math.min(1, Math.max(.45, k / 7));
   const sx = x => (x - view.x) * k + w / 2, sy = y => (y - view.y) * k + h / 2;
@@ -142,6 +146,6 @@ function draw(g, view, w, h, dpr, {polities, selected, moving, faith, mark, name
   }
   if (!names.length) for (const c of layer.shapes) if (c.name !== selected && c.label && c.label.w * k > c.name.length * 7 + 26) write(c.name, sx(c.label.x), sy(c.label.y), 12, 500, '#e4eefa');
 }
-const hit = (g, x, y) => { g.setTransform(1, 0, 0, 1, 0, 0); return coarse.shapes.find(s => g.isPointInPath(s.path, x, y, 'evenodd'))?.name; };
+const hit = (g, x, y) => { if (!coarse) return; g.setTransform(1, 0, 0, 1, 0, 0); return coarse.shapes.find(s => g.isPointInPath(s.path, x, y, 'evenodd'))?.name; };
 return {load, draw, hit, miller, clampY};
 })();

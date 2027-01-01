@@ -152,6 +152,7 @@ function home() {
   $('body').innerHTML = `<h1>What if history went the other way?</h1>
   <p class="mut">Step into 2026 as it could have been. Explore it, then prove you understand it.</p>
   <button class="feature1" data-world="ww1"><img src="media/ww1/place-berlin.jpg" alt=""><span><small>Level one</small><b>Germany wins the Great War</b><em>Enter the story</em></span></button>
+  ${Object.entries(window.STORIES || {}).map(([id, s]) => `<button class="feature1" data-story="${id}"><img src="media/${id}/${s.card || 'istanbul-capital'}.jpg" alt="" onerror="this.remove()"><span><small>New level</small><b>${E(s.title)}</b><em>Enter the story</em></span></button>`).join('')}
   <h3>More worlds</h3><div class="worlds">${curated.filter(w => w.id !== 'ww1').map(card).join('')}</div>
   <button class="primary" id="surprise">Surprise me</button>
   ${AI ? `<h3>Create your own world</h3>
@@ -556,6 +557,7 @@ document.addEventListener('click', e => {
   if (b.id === 'create') return create($('premise').value.trim());
   if ('force' in d) return create($('premise').value.trim(), true);
   if (d.world) return enter(find(d.world));
+  if (d.story) { endReelSilently(); stopEras(); const w = window.STORIES[d.story]; return Story.open({id: d.story, title: w.title, polities: w.polities}, {worlds: home}); }
   if (d.tab === 'story') { if (world) story(); return; }
   if (d.tab === 'mission') { if (world) mission(); return; }
   if (d.tab === 'atlas') { if (!world || game) return; stopEras(); endReelSilently(); return Atlas.open(world); }
@@ -598,7 +600,8 @@ async function boot(saved) {
   document.body.classList.toggle('no-ai', !AI);
   soundLabel(); addShared(store.get('mine', [])); $('body').innerHTML = '<p class="mut">Loading…</p>';
   try { await Globe.init(); }
-  catch (e) { $('loading').textContent = 'The globe could not load. Check that your browser allows 3D graphics, then reload.'; console.error(e); return; }
+  catch (e) { console.error(e); /* no 3D: the stories still work, so switch the globe off and carry on */
+    for (const k of Object.keys(Globe)) if (typeof Globe[k] === 'function') Globe[k] = () => {}; document.body.classList.add('noglobe'); }
   $('loading').hidden = true; addShared(store.get('mine', []));
   const w = saved?.world && find(saved.world);
   if (w) { enter(w, true); tab = saved.tab || 'overview'; render(); } else { home(); }
