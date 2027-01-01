@@ -33,7 +33,7 @@
     });
   }
   function registry(config,banks) {
-    const ids=new Map([['mixed','mixed'],['general_easy','mixed']]);
+    const ids=new Map([['mixed','mixed'],['general','mixed'],['general_easy','mixed']]);
     Object.entries(config).forEach(([id,t])=>{
       for(const key of [id,...(t.aliases||[])]) ids.set(normalize(key),id);
     });

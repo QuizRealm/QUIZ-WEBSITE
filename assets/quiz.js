@@ -10,6 +10,15 @@
   const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const config=CATEGORY_CONFIG;
+  // Old personality quiz bookmarks used the trivia player. Offer the closest
+  // current activity explicitly when the original quiz is unavailable.
+  const legacy=new Map([
+    ['social_battery',['Social Recharge','social-battery-test.html']],
+    ['ick_factor',['The Ick Test','ick-test.html']],
+    ['birth_order',['Family Roles','family-trauma-test.html']],
+    ['eq_test',['Communication Style','toxic-radar-test.html']],
+    ['red_flags',['Communication Style','toxic-radar-test.html']]
+  ]).get(subject.toLowerCase());
   const registry=window.RealmRounds;
   subject=registry.resolve(subject)||'unknown';
   const pool=daily?registry.round(DAILY_BANK,{random}):registry.get(subject,difficulty,random);
@@ -27,6 +36,10 @@
   document.getElementById('quiz-topic').textContent=!questions.length?'Choose a quiz':daily?'The Daily Ten':label;
   const roundUrl=daily?'/quiz.html?category=mixed&mode=daily':'/quiz.html?category='+encodeURIComponent(subject)+'&difficulty='+difficulty;
   function render(){
+    if(!questions.length && legacy){
+      el.innerHTML=`<section class="r-game-card"><h2>Looking for a personality quiz?</h2><p>This older quiz is no longer available here. Try a related activity or explore the full collection.</p><div class="r-actions"><a class="r-button" href="/${legacy[1]}">${legacy[0]}</a><a class="r-button secondary" href="/identity-lab.html">All personality quizzes</a></div></section>`;
+      return;
+    }
     if(!questions.length){el.innerHTML='<div class="r-game-card"><h2>This quiz is unavailable.</h2><p>Try a mixed round or pick a different topic.</p><div class="r-actions"><a class="r-button" href="/quiz.html?category=mixed">Play mixed trivia</a><a class="r-button secondary" href="/categories.html?filter=trivia">Find a quiz</a></div></div>';return;}
     locked=false;const q=questions[index];
     el.innerHTML=`<section class="r-game-card" aria-label="Quiz question"><div class="r-game-status"><span>Question ${index+1} of ${questions.length}</span><span><b id="quiz-score">${score}</b> correct${daily?'':' · '+escape(difficulty)}</span></div><div class="r-progress" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="${questions.length}" aria-valuenow="${index}"><span style="width:${index/questions.length*100}%"></span></div><div aria-hidden="true" class="rd-dots rd-trail">${trail()}</div><h2 class="r-question" tabindex="-1">${escape(q.question)}</h2><p class="hub-choice" id="quiz-hint">Choose one answer. No timer.</p><div class="r-options" role="group" aria-describedby="quiz-hint" aria-label="Choose an answer">${q.answers.map((a,i)=>`<button class="r-option" data-answer="${i}"><small>${String.fromCharCode(65+i)}</small><span>${escape(a.text)}</span></button>`).join('')}</div><div id="answer-feedback" aria-live="polite"></div></section>`;

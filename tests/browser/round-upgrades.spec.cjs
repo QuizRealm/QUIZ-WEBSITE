@@ -36,3 +36,21 @@ test('solo progress marks each answer and offers the same topic in a duel',async
   await expect(page.locator('.rd-next a[href="/duel.html?category=science"]')).toBeVisible();
   expect(await page.evaluate(()=>GameEngine.state.stats.games)).toBe(1);
 });
+
+test('the canonical quiz, older quiz links and original duel URL reach the intended games',async({page})=>{
+  await page.goto('/quiz.html');
+  await expect(page.locator('.r-question')).toBeVisible();
+  await expect(page.locator('.rd-trail i')).toHaveCount(10);
+  await expect(page.locator('.quiz-guide .quiz-topics a')).toHaveCount(6);
+  await page.locator('.quiz-guide summary').first().click();
+  await expect(page.locator('.quiz-guide details p').first()).toBeVisible();
+  await page.locator('.quiz-guide a[href="/duel.html"]').click();
+  await expect(page.locator('#duel-settings')).toBeVisible();
+  await page.goto('/1v1-duel.html?category=history');
+  await expect(page).toHaveURL(/\/duel\.html\?category=history/);
+  await expect(page.locator('#duel-topic')).toHaveValue('history');
+  await page.goto('/quiz.html?category=general');
+  await expect(page.locator('.r-question')).toBeVisible();
+  await page.goto('/quiz.html?category=social_battery');
+  await expect(page.locator('#quiz-app .r-button').first()).toHaveAttribute('href','/social-battery-test.html');
+});

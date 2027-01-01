@@ -52,7 +52,7 @@ test('library search, category filters and empty state work',async({page})=>{
 test('ten-question round saves one honest result with an answer review',async({page})=>{
   await page.goto('/quiz.html?category=science');await essential(page);
   for(let i=0;i<10;i++){await correctAnswer(page);await page.getByRole('button',{name:i===9?'See my results':'Next question'}).click();}
-  await expect(page.getByRole('heading',{name:'A clean sweep.'})).toBeVisible();await expect(page.locator('details')).toHaveCount(10);const state=await page.evaluate(()=>GameEngine.getUserSnapshot());expect(state.stats.games).toBe(1);expect(state.xp).toBe(100);expect(state.history[0].accuracy).toBe(100);expect(state.badges).toContain('perfect_round');
+  await expect(page.getByRole('heading',{name:'A clean sweep.'})).toBeVisible();await expect(page.locator('#quiz-app details')).toHaveCount(10);await expect(page.locator('.quiz-guide details')).toHaveCount(3);const state=await page.evaluate(()=>GameEngine.getUserSnapshot());expect(state.stats.games).toBe(1);expect(state.xp).toBe(100);expect(state.history[0].accuracy).toBe(100);expect(state.badges).toContain('perfect_round');
   await page.getByRole('link',{name:'My progress',exact:true}).first().click();await expect(page.locator('#player-stats')).toContainText('100');
 });
 test('daily set is stable and replays do not award XP twice',async({page})=>{
