@@ -5,30 +5,15 @@ const get = (k, d) => { try { return JSON.parse(localStorage.getItem('elsewhen.'
 const set = (k, v) => { try { localStorage.setItem('elsewhen.' + k, JSON.stringify(v)); } catch {} };
 const ICON = {Politics:'M4 20h16M6 20V9m4 11V9m4 11V9m4 11V9M3 9l9-5 9 5z', Borders:'M5 3v18M5 4h12l-2 4 2 4H5', Economy:'M4 19V5m0 14h16M8 16v-5m4 5V8m4 8v-3', Religion:'M12 3v18M7 8h10', Cities:'M3 21h18M5 21V9l6-4v16m0-10h8v10', 'Daily life':'M12 12a4 4 0 100-8 4 4 0 000 8zm-8 9a8 8 0 0116 0'};
 const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k] || ICON.Politics}"/></svg>`;
-const miller = lat => 1.25 * Math.asinh(Math.tan(.4 * Math.max(-80, Math.min(82, lat)) * Math.PI / 180)) * 180 / Math.PI;
+const miller = lat => StoryMap.miller(lat);
 const S = () => window.STORY;
 
-let root, world, hooks, cv, g, shapes, cam, anim = 0, raf = 0, mode = 'their', selected = null, dots = [], step = 0, visited;
+let ours = false, moving = false, root, world, hooks, cv, g, cam, anim = 0, raf = 0, mode = 'their', selected = null, dots = [], step = 0, visited;
 const media = n => `media/ww1/${n}.jpg`;
 const img = (n, alt, cls = '') => `<img class="${cls}" src="${media(n)}" alt="${E(alt)}" decoding="async" onerror="this.classList.add('missing');this.removeAttribute('src')">`;
 const preload = names => names.forEach(n => { const i = new Image(); i.src = media(n); });
 
-/* ---------- the map: flat, quiet, crisp at any zoom ---------- */
-function prepare() {
-  return Globe.data().features.filter(f => f.properties.name !== 'Antarctica').map(f => {
-    const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates, path = new Path2D();
-    for (const poly of polys) for (const ring of poly) {
-      let prev = null, off = 0;
-      ring.forEach(([lon, lat], i) => {
-        if (prev !== null && Math.abs(lon - prev) > 180) off += lon < prev ? 360 : -360;
-        prev = lon; i ? path.lineTo(lon + off, -miller(lat)) : path.moveTo(lon + off, -miller(lat));
-      });
-      path.closePath();
-    }
-    return {name: f.properties.name, path};
-  });
-}
-const ownerOf = () => { const o = {}; world.polities.forEach(p => p.countries.forEach(c => o[c] = p)); return o; };
+/* ---------- the map ---------- */
 function faithOf(name, theirs) {
   const F = S().faiths;
   if (theirs && F.theirs[name]) return F.theirs[name];
@@ -38,23 +23,16 @@ function faithOf(name, theirs) {
 function draw() {
   raf = 0;
   const w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(devicePixelRatio, 2);
+  if (!w || !h) return;
   if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = w * dpr; cv.height = h * dpr; }
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.fillStyle = '#07111f'; g.fillRect(0, 0, cv.width, cv.height);
-  g.setTransform(cam.k * dpr, 0, 0, cam.k * dpr, (w / 2 - cam.x * cam.k) * dpr, (h / 2 - cam.y * cam.k) * dpr);
-  const owner = ownerOf(), faiths = mode === 'faith-their' || mode === 'faith-real';
-  g.lineJoin = 'round';
-  for (const s of shapes) {
-    g.fillStyle = faiths ? S().faiths.colours[faithOf(s.name, mode === 'faith-their')] : mode === 'their' && owner[s.name] ? owner[s.name].color + 'b0' : '#1d3049';
-    g.fill(s.path, 'evenodd');
-    g.strokeStyle = '#07111f'; g.lineWidth = 1 / cam.k; g.stroke(s.path);
-  }
-  const s = selected && shapes.find(x => x.name === selected);
-  if (s) {
-    g.save(); g.shadowColor = '#ff5c8a'; g.shadowBlur = 24; g.fillStyle = '#ff5c8a'; g.fill(s.path, 'evenodd'); g.restore();
-    g.strokeStyle = '#fff'; g.lineWidth = 1.6 / cam.k; g.stroke(s.path);
-  }
+  const faiths = mode.startsWith('faith');
+  StoryMap.draw(g, cam, w, h, dpr, {
+    polities: mode === 'their' && !ours || mode === 'faith-their' ? world.polities : [],
+    selected, moving, avoid: dots.map(d => [d.lat, d.lon]), faith: faiths ? n => S().faiths.colours[faithOf(n, mode === 'faith-their')] : null
+  });
   for (const d of dots) d.el.style.transform = `translate(${(d.lon - cam.x) * cam.k + w / 2}px,${(-miller(d.lat) - cam.y) * cam.k + h / 2}px)`;
+  const sw = root.querySelector('.scompare'); sw.hidden = mode !== 'their';
+  sw.textContent = ours ? 'Showing our borders' : 'Show our borders'; sw.setAttribute('aria-pressed', ours);
 }
 const redraw = () => { raf ||= requestAnimationFrame(draw); };
 /* zoom is "how many times the whole world's width" so it looks the same on any screen */
@@ -66,7 +44,7 @@ function fly(lat, lon, zoom, ms = 1200) {
   const tick = now => {
     const t = Math.min(1, (now - t0) / ms), e = t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
     cam = {x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, k: from.k * (to.k / from.k) ** e};
-    draw(); if (t < 1) anim = requestAnimationFrame(tick);
+    moving = t < 1; draw(); if (t < 1) anim = requestAnimationFrame(tick);
   };
   anim = requestAnimationFrame(tick);
 }
@@ -178,6 +156,7 @@ function onClick(e) {
   if (a === 'archive') { close(); return hooks.archive(); }
   if (a === 'mission') { close(); return hooks.mission(); }
   if (a === 'restart') return opening(0);
+  if (a === 'compare') { ours = !ours; return redraw(); }
   if (a === 'opening') return opening(v[0]);
   if (a === 'choose') return choose();
   if (a === 'country') return country(v[0]);
@@ -199,17 +178,16 @@ function open(w, h) {
   close(); world = w; hooks = h; visited = get('visited', {});
   root = document.createElement('div'); root.id = 'story';
   root.innerHTML = `<header><button data-s="worlds">‹ Worlds</button><b>${E(w.title)}</b><button data-s="restart">Replay</button><button data-s="archive">Archive</button></header>
-  <div class="smap"><canvas aria-label="Map"></canvas><div class="sdots"></div></div><main class="spage"></main>`;
+  <div class="smap"><canvas aria-label="Map"></canvas><div class="sdots"></div><button class="scompare" data-s="compare" hidden></button></div><main class="spage"></main>`;
   document.body.append(root); document.body.classList.add('story');
-  cv = root.querySelector('canvas'); g = cv.getContext('2d'); shapes = prepare();
+  cv = root.querySelector('canvas'); g = cv.getContext('2d'); ours = false; StoryMap.load(() => root && redraw());
   cam = {x: 10, y: -miller(35), k: scaleFor(1.4)};
   root.addEventListener('click', onClick);
   /* tapping a highlighted country on the map opens it */
   cv.addEventListener('click', e => {
     if (root.dataset.view !== 'choose') return;
     const x = cam.x + (e.offsetX - cv.clientWidth / 2) / cam.k, y = cam.y + (e.offsetY - cv.clientHeight / 2) / cam.k;
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    const hit = shapes.find(s => g.isPointInPath(s.path, x, y, 'evenodd')), i = hit ? S().countries.findIndex(c => c.id === hit.name) : -1;
+    const name = StoryMap.hit(g, x, y), i = name ? S().countries.findIndex(c => c.id === name) : -1;
     if (i >= 0) country(i);
   });
   open.ro = new ResizeObserver(redraw); open.ro.observe(cv);

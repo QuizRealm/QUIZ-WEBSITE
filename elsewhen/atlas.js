@@ -13,7 +13,7 @@ const AT = {
 };
 const slug = s => String(s).toLowerCase().replace(/\s+/g, '-');
 const parse = list => list.map(p => typeof p === 'string' ? (([name, color, c]) => ({name, color, countries: c.split(',')}))(p.split('|')) : p);
-const miller = lat => 1.25 * Math.asinh(Math.tan(.4 * Math.max(-85, Math.min(85, lat)) * Math.PI / 180)) * 180 / Math.PI;
+const miller = lat => 1.25 * Math.asinh(Math.tan(.8 * Math.max(-85, Math.min(85, lat)) * Math.PI / 180)) * 180 / Math.PI;
 
 function cases(w) {
   const D = window.DEEP?.[w.id], out = [];
@@ -201,7 +201,7 @@ function open(w, startAt) {
     const p = pts.get(e.pointerId); if (!p) return;
     const dx = e.offsetX - p[0], dy = e.offsetY - p[1]; pts.set(e.pointerId, [e.offsetX, e.offsetY]); moved += Math.abs(dx) + Math.abs(dy);
     if (pts.size > 1) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoomAt(d / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = d; return; }
-    st.cx = Math.max(-180, Math.min(180, st.cx - dx / st.k)); st.cy = Math.max(-110, Math.min(80, st.cy - dy / st.k)); redraw();
+    st.cx = Math.max(-180, Math.min(180, st.cx - dx / st.k)); st.cy = Math.max(-140, Math.min(100, st.cy - dy / st.k)); redraw();
   };
   cv.onpointerup = cv.onpointercancel = e => {
     const had = pts.delete(e.pointerId); pinch = 0;
