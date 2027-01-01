@@ -59,6 +59,13 @@
     state.streak=state.lastPlayed===dayKey(yesterday) ? state.streak+1 : 1;
     state.bestStreak=Math.max(state.bestStreak,state.streak);state.lastPlayed=today;
   }
+  function cheer(key,score,total,before){
+    const days=state.streak>1?' '+state.streak+'-day streak.':'';
+    if(!(total>0))return 'Good game!'+days+' Who should play next?';
+    if(before===null)return 'You got '+score+' of '+total+'.'+days+' Play again to beat it.';
+    if(score/total>before)return 'New best: '+score+' of '+total+'!'+days;
+    return 'You got '+score+' of '+total+'. Your best is '+Math.round(before*100)+'%.'+days;
+  }
   function record(game,score,total,extra={}) {
     const id=String(extra.attemptId || (Date.now()+'-'+Math.random().toString(36).slice(2)));
     if(seen.has(id) || (extra.daily && state.dailyDates.includes(dailyKey()))) { pendingXP=0; return false; }
@@ -70,6 +77,8 @@
     pendingXP=0;
     game=displayName(String(game||'Game'));
     const key=extra.daily?'daily.html':extra.gameId||root.location?.pathname?.split('/').pop();
+    const earlier=state.history.filter(h=>h.key===key&&h.total===Number(total)&&h.total>0).map(h=>h.score/h.total);
+    const before=earlier.length?Math.max(...earlier):null;
     state.history.push({id,key:validKey(key)?key:null,game:String(game || 'Game').slice(0,100),score:finite(score),total:finite(total),accuracy,xp,timestamp:Date.now(),daily:Boolean(extra.daily)});
     state.history=state.history.slice(-200);state.stats.games++;
     if(!state.stats.variety.includes(String(game)))state.stats.variety.push(String(game));
@@ -78,7 +87,8 @@
     if(extra.daily && !state.dailyDates.includes(dailyKey()))state.dailyDates.push(dailyKey());
     save();
     engine.trackEvent('game_complete',{game_name:String(game||'Game').slice(0,100),game_mode:extra.daily?'daily':'standard',...(valid?{game_score:finite(score),game_total:finite(total)}:{})});
-    offerShare(String(game||'a game'));
+    if(valid&&root.dispatchEvent&&root.CustomEvent)root.dispatchEvent(new root.CustomEvent('realm:result',{detail:{game,score:Number(score),total:Number(total)}}));
+    offerShare(String(game||'a game'),valid?cheer(key,Number(score),Number(total),before):cheer(key,0,0,null));
     return true;
   }
   let attempt=null;
@@ -90,12 +100,13 @@
     try{await nav.clipboard.writeText(text+' '+url);return 'Copied. Paste it to a friend.';}catch{return text+' '+url;}
   }
   // Older games have no share button on their result screen, so offer one here.
-  function offerShare(game){
+  function offerShare(game,message){
     const doc=root.document;if(!doc?.body||!root.location)return;
     root.setTimeout(()=>{
       if(doc.querySelector('[data-share]')||doc.getElementById('qr-share'))return;
       const el=doc.createElement('aside');el.id='qr-share';el.className='qr-share';el.setAttribute('aria-label','Share this game');
-      el.innerHTML='<p role="status">Good game! Who should play next?</p><button type="button" class="qr-share-go">Share</button><button type="button" class="qr-share-close" aria-label="Close">×</button>';
+      el.innerHTML='<p role="status"></p><button type="button" class="qr-share-go">Share</button><button type="button" class="qr-share-close" aria-label="Close">×</button>';
+      el.querySelector('p').textContent=message;
       el.querySelector('.qr-share-go').onclick=async()=>{const note=await share('I just played '+game+' on TheQuizRealm. Your turn:',root.location.origin+root.location.pathname);if(note)el.querySelector('p').textContent=note;};
       el.querySelector('.qr-share-close').onclick=()=>el.remove();
       doc.body.append(el);
