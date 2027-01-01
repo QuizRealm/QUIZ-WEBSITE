@@ -304,6 +304,8 @@ const rank = el => el.classList.contains('beacon') ? 0 : isSpot(el) ? 2 : 1;
 function frame(now = 0) {
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+  /* nothing to draw while another screen covers the globe */
+  if (document.body.classList.contains('story') || document.querySelector('#atlas[open],#trailer[open],#cinema')) return;
   if (flight) {
     const t = Math.min(1, (now - flight.t0) / flight.ms), e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, {from, to} = flight;
     view.lat = from.lat + (to.lat - from.lat) * e; view.lon = from.lon + (to.lon - from.lon) * e;
@@ -525,7 +527,7 @@ async function init() {
   features = topojson.feature(topo, topo.objects.countries).features;
   names = features.map(f => f.properties.name);
   /* NASA Earth Observatory imagery; the drawn planet below is the fallback */
-  const [dayImage, nightImage] = await Promise.all([picture('media/earth-day.jpg'), picture('media/earth-night.jpg')]);
+  const [dayImage, nightImage] = await Promise.all([picture(W === 2048 ? 'media/earth-day-2k.jpg' : 'media/earth-day.jpg'), picture('media/earth-night.jpg')]);
   sat = dayImage; uniforms.real.value = sat ? 1 : 0;
   if (!sat) relief = makeRelief();
   uniforms.land.value = new THREE.CanvasTexture(landMask());

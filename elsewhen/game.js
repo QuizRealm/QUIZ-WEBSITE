@@ -82,11 +82,11 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { cons
 /* ---------- screen pieces ---------- */
 const grade = () => S.done ? 'A' : ['C', 'B', 'A'][Math.min(S.gates, 2)];
 function hud(from) {
-  root.querySelector('.ghud').innerHTML = `<button data-g="worlds" aria-label="Back to all worlds">‹ Worlds</button>
+  root.querySelector('.ghud').innerHTML = `<button data-g="worlds" aria-label="Back to the story">‹ Story</button>
   <div class="gpass"><small>Passport</small><b>Class ${grade()}</b></div>
   <div class="gseals" aria-label="${S.seals} of 3 seals left">${[0, 1, 2].map(i => `<i class="${i < S.seals ? 'on' : ''}"></i>`).join('')}</div>
   <div class="gscore"><b id="gscore">${from ?? S.score}</b><small>${S.streak > 1 ? `streak x${Math.min(S.streak, 3)}` : 'score'}</small></div>
-  <button data-g="sound" aria-pressed="${!muted}">${muted ? 'Muted' : 'Sound'}</button><button data-g="archive">Archive</button><button data-g="map">Map</button>`;
+  <button data-g="sound" aria-pressed="${!muted}">${muted ? 'Muted' : 'Sound'}</button><button data-g="archive">Archive</button>`;
   if (from != null && from !== S.score) {
     const el = root.querySelector('#gscore'), t0 = performance.now();
     const step = now => { const k = Math.min(1, (now - t0) / 800); el.textContent = Math.round(from + (S.score - from) * k); if (k < 1 && el.isConnected) requestAnimationFrame(step); };
@@ -256,7 +256,7 @@ function onClick(e) {
   e.stopPropagation();
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   const g = b.dataset.g, i = +b.dataset.i;
-  if (g === 'worlds') { close(); return hooks.worlds(); }
+  if (g === 'worlds') { close(); return (hooks.story || hooks.worlds)(); }
   if (g === 'archive') { close(); return hooks.archive(); }
   if (g === 'map') return window.Atlas.open(world);
   if (g === 'sound') { muted = !muted; store.set('sfxOff', muted); hud(); return sfx('tick'); }

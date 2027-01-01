@@ -67,12 +67,16 @@ function load(ready) {
   wanted = true;
   const img = new Image();
   img.onload = () => { base = projectBase(img); onReady(); };
-  img.src = 'media/earth-day.jpg';
+  img.src = window.innerWidth < 900 ? 'media/earth-day-2k.jpg' : 'media/earth-day.jpg';
   /* detailed coastlines arrive a little later and are used once the map is still */
-  fetch('countries-10m.json').then(r => r.ok ? r.json() : null).then(t => { if (t) { fine = build(t); onReady(); } }).catch(() => {});
+  const net = navigator.connection;
+  if (net?.saveData || /2g|3g/.test(net?.effectiveType || '')) return;
+  fetch('countries-10m.json').then(r => r.ok ? r.json() : null).then(t => {
+    if (t) (window.requestIdleCallback || (f => setTimeout(f, 200)))(() => { fine = build(t); onReady(); });
+  }).catch(() => {});
 }
 /* view: {x, y, k} in map units, w and h in CSS pixels */
-function draw(g, view, w, h, dpr, {polities, selected, moving, faith, avoid = []}) {
+function draw(g, view, w, h, dpr, {polities, selected, moving, faith, mark, names = [], avoid = []}) {
   const layer = !moving && fine && view.k > w / 130 ? fine : coarse, set = lines(layer, polities), {k} = view;
   const sx = x => (x - view.x) * k + w / 2, sy = y => (y - view.y) * k + h / 2;
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -98,6 +102,7 @@ function draw(g, view, w, h, dpr, {polities, selected, moving, faith, avoid = []
     g.save(); g.shadowColor = '#ff5c8a'; g.shadowBlur = 22 * dpr; g.strokeStyle = '#ff5c8a'; g.lineWidth = px(4.5); g.stroke(s.path); g.restore();
     g.strokeStyle = '#fff'; g.lineWidth = px(1.6); g.stroke(s.path);
   }
+  if (mark) { g.strokeStyle = '#ffffff'; g.lineWidth = px(2.4); for (const x of layer.shapes) if (mark(x.name)) g.stroke(x.path); }
   /* names */
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -114,6 +119,10 @@ function draw(g, view, w, h, dpr, {polities, selected, moving, faith, avoid = []
     g.strokeStyle = '#020914d9'; g.lineWidth = 3.5; g.strokeText(text, x, y); g.fillStyle = colour; g.fillText(text, x, y);
     if ('letterSpacing' in g) g.letterSpacing = '0px';
   };
+  for (const n of names) {
+    const x = sx(n.lon), y = sy(-miller(n.lat));
+    for (const [dx, dy] of [[0, -17], [0, 17], [0, -33], [0, 33]]) { const before = taken.length; write(n.label, x + dx, y + dy, 13, 800, '#ffffff'); if (taken.length > before) break; }
+  }
   if (s?.label) write(s.name === 'Dem. Rep. Congo' ? 'CENTRAL AFRICA' : s.name.toUpperCase(), sx(s.label.x), sy(s.label.y), 17, 800, '#fff', 2);
   if (!faith) for (const p of polities) {
     const first = layer.shapes.find(x => x.name === p.countries[0]);

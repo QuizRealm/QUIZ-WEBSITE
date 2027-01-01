@@ -10,7 +10,7 @@ const S = () => window.STORY;
 
 let ours = false, moving = false, root, world, hooks, cv, g, cam, anim = 0, raf = 0, mode = 'their', selected = null, dots = [], step = 0, visited;
 const media = n => `media/ww1/${n}.jpg`;
-const img = (n, alt, cls = '') => `<img class="${cls}" src="${media(n)}" alt="${E(alt)}" decoding="async" onerror="this.classList.add('missing');this.removeAttribute('src')">`;
+const img = (n, alt, cls = '') => `<img class="${cls}" src="${media(n)}" alt="${E(alt)}" decoding="async" onerror="this.classList.add('missing');this.removeAttribute('src');this.alt=''">`;
 const preload = names => names.forEach(n => { const i = new Image(); i.src = media(n); });
 
 /* ---------- the map ---------- */
@@ -28,7 +28,8 @@ function draw() {
   const faiths = mode.startsWith('faith');
   StoryMap.draw(g, cam, w, h, dpr, {
     polities: mode === 'their' && !ours || mode === 'faith-their' ? world.polities : [],
-    selected, moving, avoid: dots.map(d => [d.lat, d.lon]), faith: faiths ? n => S().faiths.colours[faithOf(n, mode === 'faith-their')] : null
+    selected, moving, avoid: dots.map(d => [d.lat, d.lon]), names: root.dataset.view === 'choose' || faiths ? dots : [],
+    mark: mode === 'faith-their' ? n => faithOf(n, true) !== faithOf(n, false) : null, faith: faiths ? n => S().faiths.colours[faithOf(n, mode === 'faith-their')] : null
   });
   for (const d of dots) d.el.style.transform = `translate(${(d.lon - cam.x) * cam.k + w / 2}px,${(-miller(d.lat) - cam.y) * cam.k + h / 2}px)`;
   const sw = root.querySelector('.scompare'); sw.hidden = mode !== 'their';
@@ -51,11 +52,35 @@ function fly(lat, lon, zoom, ms = 1200) {
 function setDots(list) {
   const layer = root.querySelector('.sdots');
   layer.innerHTML = list.map((d, i) => `<button data-s="${d.act}" data-v="${E(d.v)}" class="${d.done ? 'done' : ''}" aria-label="${E(d.label)}"><span>${E(d.label)}</span></button>`).join('');
-  dots = list.map((d, i) => ({lat: d.lat, lon: d.lon, el: layer.children[i]}));
+  dots = list.map((d, i) => ({lat: d.lat, lon: d.lon, label: d.label, el: layer.children[i]}));
   redraw();
 }
 
 /* ---------- screens ---------- */
+let trail = null;
+function remember(a, v) {
+  if (trail === `${a}|${v}`) return;
+  trail = `${a}|${v}`;
+  history.pushState({elsewhen: [a, v]}, '');
+}
+function go(a, v) {
+  const n = String(v ?? '').split('.').map(x => isNaN(x) ? x : +x);
+  if (a === 'opening') return opening(n[0] || 0);
+  if (a === 'choose') return choose();
+  if (a === 'country') return country(n[0]);
+  if (a === 'sector') return sector(n[0], n[1]);
+  if (a === 'quiz') return quiz(n[0], n[1] || 0, n[2] || 0);
+  if (a === 'faith') return faith(n[0]);
+}
+addEventListener('popstate', e => {
+  if (!root) return;
+  const step = e.state?.elsewhen;
+  trail = step ? `${step[0]}|${step[1]}` : null;
+  if (step) return go(step[0], step[1]);
+  close(); hooks.worlds();
+});
+const seeCountry = i => { visited[S().countries[i].id] = true; set('visited', visited); };
+const looked = {};
 function page(html, cls = '') {
   const el = root.querySelector('.spage');
   root.dataset.view = cls;
@@ -74,16 +99,21 @@ function opening(i = 0) {
 function choose() {
   selected = null; mode = 'their';
   fly(30, 28, cv.clientWidth < 600 ? 2.9 : 3.1);
-  setDots(S().countries.map((c, i) => ({lat: c.at[0], lon: c.at[1], label: c.name, act: 'country', v: i, done: visited[c.id]})));
+  /* on a narrow screen the crowded western dots would steal each other's taps; their cards remain */
+  setDots(S().countries.map((c, i) => ({lat: c.at[0], lon: c.at[1], label: c.name, act: 'country', v: i, done: visited[c.id]})).filter(d => innerWidth >= 600 || !['France', 'Belgium'].includes(d.label)));
   const done = S().countries.filter(c => visited[c.id]).length;
-  page(`<h2>Where do you want to go?</h2><p class="smut">${done} of ${S().countries.length} visited. Tap a country on the map or a card.</p>
-  <div class="sgrid">${S().countries.map((c, i) => `<button class="stile" data-s="country" data-v="${i}">${img(c.cover, c.name)}<span><b>${E(c.name)}</b><small>${visited[c.id] ? 'Visited' : E(c.ruled)}</small></span></button>`).join('')}</div>
-  <button class="sfeature" data-s="faith" data-v="their"><b>How faith changed</b><span>Compare the religious map of their world with ours.</span></button>
-  <button class="sfeature" data-s="mission"><b>Border Pass</b><span>Test yourself in the 12 case mission.</span></button>`, 'choose');
+  const all = done === S().countries.length;
+  page(`<h2>${all ? 'Passport full' : 'Where do you want to go?'}</h2>
+  <div class="stamps" aria-label="${done} of ${S().countries.length} visited">${S().countries.map(c => `<i class="${visited[c.id] ? 'on' : ''}" title="${E(c.name)}">${visited[c.id] ? E(c.name.slice(0, 2).toUpperCase()) : ''}</i>`).join('')}</div>
+  <p class="smut">${all ? 'You have seen all ten. Now compare the faiths, or face the Border Pass.' : `${done} of ${S().countries.length} stamped. Read three sectors or finish the questions to earn a stamp.`}</p>
+  <div class="sextras"><button class="sfeature" data-s="faith" data-v="their"><b>How faith changed</b><span>Their religious map against ours.</span></button>
+  <button class="sfeature" data-s="mission"><b>Border Pass</b><span>A 12 case test of what you saw.</span></button></div>
+  <div class="sgrid">${S().countries.map((c, i) => `<button class="stile" data-s="country" data-v="${i}">${img(c.cover, c.name)}<span><b>${E(c.name)}</b><small>${visited[c.id] ? 'Stamped' : E(c.ruled)}</small></span></button>`).join('')}</div>
+  <button class="slink" data-s="archive">Explore everything in the archive</button>`, 'choose');
 }
 function country(i) {
   const c = S().countries[i];
-  selected = c.id; mode = 'their'; visited[c.id] = true; set('visited', visited);
+  selected = c.id; mode = 'their';
   setDots([]);
   fly(c.at[0], c.at[1], ['Russia', 'India'].includes(c.name) ? 3.4 : ['Belgium', 'Syria'].includes(c.name) ? 9 : c.name === 'Central Africa' ? 4.5 : 6.5);
   preload(c.sectors.map(s => s[1]));
@@ -97,6 +127,7 @@ function country(i) {
 }
 function sector(i, k) {
   const c = S().countries[i], s = c.sectors[k], last = k === c.sectors.length - 1;
+  (looked[i] ||= new Set()).add(k); if (looked[i].size >= 3) seeCountry(i);
   page(`<button class="sback" data-s="country" data-v="${i}">‹ ${E(c.name)}</button>
   <nav class="schips">${c.sectors.map((x, n) => `<button data-s="sector" data-v="${i}.${n}" class="${n === k ? 'on' : ''}">${icon(x[0])}<span>${E(x[0])}</span></button>`).join('')}</nav>
   <figure class="sbig">${img(s[1], s[2])}<figcaption>AI-generated illustration of an imagined world</figcaption></figure>
@@ -122,6 +153,7 @@ function answer(i, n, right, k, btn) {
   root.querySelector('.sfb').scrollIntoView({block: 'nearest', behavior: 'smooth'});
 }
 function talk(i, right) {
+  seeCountry(i);
   const c = S().countries[i], next = S().countries.findIndex(x => !visited[x.id]);
   page(`<button class="sback" data-s="country" data-v="${i}">‹ ${E(c.name)}</button>
   <p class="syear">${right} of ${c.quiz.length} correct. Now your view.</p><h2>${E(c.talk[0])}</h2>
@@ -155,7 +187,10 @@ function onClick(e) {
   if (a === 'worlds') { close(); return hooks.worlds(); }
   if (a === 'archive') { close(); return hooks.archive(); }
   if (a === 'mission') { close(); return hooks.mission(); }
+  if (['choose', 'country', 'sector', 'faith'].includes(a)) remember(a, b.dataset.v ?? '');
+  if (a === 'quiz' && !v[1]) remember(a, b.dataset.v);
   if (a === 'restart') return opening(0);
+  if (a === 'sound') { document.getElementById('soundBtn').click(); b.textContent = document.getElementById('soundBtn').textContent; return; }
   if (a === 'compare') { ours = !ours; return redraw(); }
   if (a === 'opening') return opening(v[0]);
   if (a === 'choose') return choose();
@@ -177,7 +212,7 @@ function onClick(e) {
 function open(w, h) {
   close(); world = w; hooks = h; visited = get('visited', {});
   root = document.createElement('div'); root.id = 'story';
-  root.innerHTML = `<header><button data-s="worlds">‹ Worlds</button><b>${E(w.title)}</b><button data-s="restart">Replay</button><button data-s="archive">Archive</button></header>
+  root.innerHTML = `<header><button data-s="worlds">‹ Worlds</button><b>${E(w.title)}</b><button data-s="sound">${get('sound', false) ? 'Sound on' : 'Sound off'}</button><button data-s="restart">Replay</button><button data-s="choose">Countries</button></header>
   <div class="smap"><canvas aria-label="Map"></canvas><div class="sdots"></div><button class="scompare" data-s="compare" hidden></button></div><main class="spage"></main>`;
   document.body.append(root); document.body.classList.add('story');
   cv = root.querySelector('canvas'); g = cv.getContext('2d'); ours = false; StoryMap.load(() => root && redraw());
@@ -190,7 +225,11 @@ function open(w, h) {
     const name = StoryMap.hit(g, x, y), i = name ? S().countries.findIndex(c => c.id === name) : -1;
     if (i >= 0) country(i);
   });
-  open.ro = new ResizeObserver(redraw); open.ro.observe(cv);
+  let across = 0;
+  /* keep the same view when the phone is turned */
+  open.ro = new ResizeObserver(() => { const s = scaleFor(1); if (across && s) cam.k *= s / across; across = s; redraw(); });
+  open.ro.observe(cv);
+  trail = 'choose|'; history.pushState({elsewhen: ['choose', '']}, '');
   visited && Object.keys(visited).length ? choose() : opening(0);
 }
 function close() {

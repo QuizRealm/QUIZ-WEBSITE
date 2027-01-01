@@ -526,6 +526,7 @@ function mission() {
   Game.open(world, {
     frame: el => Globe.frame(el),
     worlds: home,
+    story,
     archive: () => { tab = 'overview'; $('viewSwitch').hidden = false; Globe.setPick(explorePick); drawGlobe(); Globe.fly(world.focus[0], world.focus[1], 2.8); render(); },
     best: points => { const p = prog(world.id); p.best = Math.max(p.best, points); save(); refreshCount(); }
   });
@@ -533,6 +534,8 @@ function mission() {
 
 /* what the cursor readout says about a country */
 Globe.hover(name => { const p = world && !real && world.polities.find(p => p.countries.includes(name)); return p ? 'RULED BY ' + p.name.toUpperCase() : ''; });
+
+document.addEventListener('visibilitychange', () => { if (document.hidden) { audio?.suspend(); hush(); } else if (sound) audio?.resume(); });
 
 /* ---------- events ---------- */
 const find = id => [...curated, ...shared].find(w => w.id === id);

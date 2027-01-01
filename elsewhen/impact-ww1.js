@@ -15,7 +15,7 @@ window.DEEP.ww1.impact = [
 ['Politics and power', [
  ['truth-india', 'India waits', 'worse', 2,
   'In 1919 British troops killed hundreds of unarmed people at Amritsar. Independence came in 1947, after a second world war had drained Britain.',
-  'No second war bankrupts London. India wins self-rule in stages and full control of its army only in 1972. It is still in the Commonwealth, so the map is still red.'],
+  'No second war bankrupts London. India wins self-rule in stages and full control of its army only in 1972. It still has the British monarch as head of state, so the map is still red.'],
  ['truth-concert', 'A world run from the front row', 'worse', 2,
   'In our world a League of Nations and then the United Nations gave small states at least a vote.',
   'A Concert of Powers seats empires. Colonies and protectorates may watch from the gallery.'],
