@@ -260,7 +260,7 @@ function nameCountries() {
 /* ---------- the quiz ---------- */
 let rounds = [], at = 0, score = 0, answered = false, browsing = false;
 const screens = ['startScreen', 'gameUI', 'resultScreen'];
-const screen = id => screens.forEach(s => $(s).hidden = s !== id);
+const screen = id => { screens.forEach(s => $(s).hidden = s !== id); $('moreSection').hidden = id === 'gameUI'; };
 
 function start() {
   window.GameEngine?.beginRound('Mystery Maps');
@@ -321,11 +321,18 @@ function next() {
 function explore() {
   rounds = window.MAPS.slice(); at = 0; browsing = true; screen('gameUI'); load(); $('gameUI').scrollIntoView({block: 'start'});
 }
+/* a card below the start screen opens its map with the answer showing */
+function openMap(id) {
+  svg = null; rounds = window.MAPS.slice(); at = rounds.findIndex(m => m.id === id); browsing = true; screen('gameUI');
+  load().then(() => $('gameUI').scrollIntoView({block: 'start'}));
+}
 function teaser() {
   const m = window.MAPS.find(x => x.id === 'flights');
   show(m, $('teaserHost'));
 }
 
+document.querySelectorAll('[data-open]').forEach(b => { b.onclick = () => openMap(b.dataset.open); });
+$('backBtn').onclick = () => { turn++; screen('startScreen'); scrollTo(0, 0); };
 $('startBtn').onclick = () => { svg = null; start(); };
 $('exploreBtn').onclick = () => { svg = null; explore(); };
 $('nextBtn').onclick = next;
