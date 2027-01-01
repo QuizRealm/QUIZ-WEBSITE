@@ -519,6 +519,8 @@ def main():
     build_duel_hub(page,card,CATALOG)
     build_hubs();build_profiles();build_reflections();build_social();build_editorial();build_collections()
     build_rapid(page,head,related_for)
+    from play_pages import build as build_play_pages
+    build_play_pages(page)
     removed=normalize_archive();build_aliases();build_directory();count=sitemap()
     print(json.dumps({'generated_pages':len(GENERATED),'redirect_aliases':len(ALIASES),'removed_repeated_blocks':removed,'sitemap_urls':count}))
 

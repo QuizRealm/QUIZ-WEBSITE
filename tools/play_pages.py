@@ -1,0 +1,161 @@
+"""Search-topic guide pages that link into the arcade. Content lives in site/play-pages/*.txt.
+
+Page files use a tiny markup, one block per line:
+  === slug | group | title | meta description | heading      starts a page
+  ## Heading / ### Heading / - bullet / 1. numbered
+  @game-slug | why this game suits the page                  a game pick
+  ! question | answer                                        a puzzle with its answer hidden
+  ? question | answer                                        a common question
+  +++ slug                                    adds to an earlier page
+Anything else is a paragraph. [words](page.html) makes a link.
+
+Run on its own:  python tools/play_pages.py   (or through tools/rebuild_site.py)"""
+import html, json, re, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+HUB = 'play-guides.html'
+GROUPS = ['Find a game', 'Puzzles and answers', 'Strategy and technique']
+
+GAMES = {
+    'daily': ('The Daily Ten', '📅', 'Ten new questions each day'),
+    'nexus': ('Nexus Grid', '🔗', 'Sort sixteen words into four groups'),
+    'word-ladder': ('Word Ladder', '🪜', 'Change one letter at a time'),
+    'mini-crossword': ('Mini Crossword', '✏️', 'A five by five grid'),
+    'crossword': ('Crossword 15×15', '📰', 'Full size themed crosswords'),
+    'cryptex': ('CryptEx', '🔐', 'Guess the five letter word'),
+    'hangman': ('Hangman', '🪢', 'Letters before six mistakes'),
+    'spelling': ('Spelling Bee', '🐝', 'Find the words in the tiles'),
+    'alphabet-soup': ('Alphabet Soup', '🍲', 'Unscramble five words'),
+    'word-weld': ('Word Weld', '🧩', 'Join two clues with one word'),
+    'british-slang-word-ladder': ('British Slang Ladder', '☕', 'UK expressions'),
+    'fusion-core': ('Fusion Core', '⚛️', 'Crack a colour code'),
+    'memory-trail': ('Memory Trail', '🧠', 'Repeat the growing sequence'),
+    'pocket-pairs': ('Pocket Pairs', '🃏', 'Match six hidden pairs'),
+    'lumina-valley': ('Lumina Valley', '🪞', 'Guide light with mirrors'),
+    'knot-garden': ('The Knot Garden', '🌿', 'Untangle the threads'),
+    'vektor-cyberpath-logic': ('Refract', '🔦', 'Bounce a beam to its target'),
+    'tango-logic': ('Solar Grid', '☀️', 'Balance suns and moons'),
+    'ink-loom': ('Ink Loom', '🖼️', 'Small nonogram pictures'),
+    'lantern-lane': ('Lantern Lane', '🏮', 'Light all nine lanterns'),
+    'secret-summit': ('Secret Summit', '🏔️', 'Higher or lower number hunt'),
+    'tower-trek': ('Tower Trek', '🗼', 'Move the ring tower'),
+    'sum-safari': ('Sum Safari', '🦒', 'Three numbers, one total'),
+    'mathsprint': ('Math Sprint', '➗', 'Sums against the clock'),
+    'compass-camp': ('Compass Camp', '🧭', 'Shortest route to camp'),
+    'mirror-meadow': ('Mirror Meadow', '🦋', 'Reflect the tile picture'),
+    'odd-one-out': ('Odd One Out', '🔍', 'Spot what breaks the rule'),
+    'reaction-five': ('Reaction Five', '⚡', 'Test your reaction time'),
+    'harbor-hop': ('Harbor Hop', '⛵', 'Time your docking'),
+    'color-mixer': ('Color Mixer', '🎨', 'Match a colour with RGB'),
+    'chroma-shift': ('Chroma Shift', '🟪', 'Turn every tile one colour'),
+    'honeyfall': ('Honeyfall', '🍓', 'Harvest fruit clusters'),
+    'midnight-market': ('Midnight Market', '🏮', 'Buy low, sell high'),
+    'windward': ('Windward', '🎯', 'Aim against the wind'),
+    'pearl-descent': ('Pearl Descent', '🦪', 'Push your luck diving'),
+    'brunch-rush': ('Brunch Rush', '🥞', 'Run two burners'),
+    'parcel-park': ('Parcel Park', '🟩', 'Dots and boxes'),
+    'syria-ebla-cryptogram': ('Ebla Cryptogram', '🏺', 'Decode ancient symbols'),
+    'syria-norias-navigator': ('Norias Navigator', '💧', 'Connect the water'),
+    'syria-silk-road-bazaar': ('Silk Road Bazaar', '🐫', 'Trade and survive the road'),
+    'premier-league-legends-cryptex': ('Football Legends Cryptex', '⚽', 'Name the football greats'),
+    'arcadereal': ('Stat Wars', '📊', 'Higher or lower football stats'),
+    'interdimensional-tv': ('Interdimensional Cable', '📺', 'Cartoon channel trivia'),
+    'roy-game': ('Roy: A Life Well Lived', '🕹️', 'A choose your path story'),
+}
+
+def load():
+    pages = []
+    for source in sorted((ROOT / 'site' / 'play-pages').glob('*.txt')):
+        for line in source.read_text(encoding='utf-8').splitlines():
+            line = line.strip()
+            if line.startswith('=== '):
+                slug, group, title, description, heading = [p.strip() for p in line[4:].split('|')]
+                pages.append({'file': slug + '.html', 'group': int(group), 'title': title, 'description': description, 'heading': heading, 'lines': []})
+                current = pages[-1]
+            elif line.startswith('+++ '):
+                current = next(p for p in pages if p['file'] == line[4:].strip() + '.html')
+            elif line:
+                current['lines'].append(line)
+    return pages
+
+def inline(text):
+    text = html.escape(text, quote=False)
+    return re.sub(r'\[([^\]]+)\]\(([a-z0-9-]+\.html)\)', r'<a href="/\2">\1</a>', text)
+
+def render(lines):
+    out, faq, list_tag = [], [], None
+    def close():
+        nonlocal list_tag
+        if list_tag: out.append(f'</{list_tag}>'); list_tag = None
+    for line in lines:
+        numbered = re.match(r'\d+\. (.*)', line)
+        if line.startswith('- ') or numbered:
+            want = 'ol' if numbered else 'ul'
+            if list_tag != want:
+                close(); out.append(f'<{want}>'); list_tag = want
+            out.append('<li>' + inline(numbered[1] if numbered else line[2:]) + '</li>')
+            continue
+        close()
+        if line.startswith('### '): out.append(f'<h3>{inline(line[4:])}</h3>')
+        elif line.startswith('## '): out.append(f'<h2>{inline(line[3:])}</h2>')
+        elif line.startswith('@'):
+            slug, why = [p.strip() for p in line[1:].split('|', 1)]
+            name, icon, short = GAMES[slug]
+            out.append(f'<div class="pg-pick"><span class="pg-icon" aria-hidden="true">{icon}</span><div><h3><a href="/{slug}.html">{name}</a></h3>'
+                       f'<p>{inline(why)}</p><a class="pg-play" href="/{slug}.html">Play {name}</a></div></div>')
+        elif line.startswith('! '):
+            question, answer = [p.strip() for p in line[2:].split('|', 1)]
+            out.append(f'<details class="pg-riddle"><summary>{inline(question)}</summary><p>{inline(answer)}</p></details>')
+        elif line.startswith('? '):
+            faq.append([p.strip() for p in line[2:].split('|', 1)])
+        else: out.append(f'<p>{inline(line)}</p>')
+    close()
+    if faq:
+        out.append('<h2>Questions people ask</h2>')
+        out += [f'<h3>{inline(q)}</h3><p>{inline(a)}</p>' for q, a in faq]
+    return ''.join(out)
+
+def arcade_links():
+    return ('<nav class="pg-arcade" aria-label="All arcade games"><h2>Every arcade game</h2><p>All free in your browser.</p><ul>'
+            + ''.join(f'<li><a href="/{slug}.html"><span aria-hidden="true">{icon}</span><b>{name}</b><small>{short}</small></a></li>' for slug, (name, icon, short) in GAMES.items())
+            + '</ul></nav>')
+
+def insert(file, block):
+    """Put a marked block before </main>, replacing any earlier copy."""
+    path = ROOT / file
+    text = path.read_text(encoding='utf-8')
+    text = re.sub(r'<!--playguides-->.*?<!--/playguides-->', '', text, flags=re.S)
+    assert '</main>' in text, file
+    text = text.replace('</main>', f'<!--playguides-->{block}<!--/playguides--></main>', 1)
+    path.write_text(text, encoding='utf-8', newline='\n')
+
+def build(page):
+    pages = load()
+    css = '<link rel="stylesheet" href="/assets/play-guides.css">'
+    for i, p in enumerate(pages):
+        more = [pages[(i + step) % len(pages)] for step in (1, 2, 3, 5, 8, 13)]
+        body = (css + f'<p class="r-breadcrumb"><a href="/">Home</a> / <a href="/{HUB}">Play guides</a></p>'
+                f'<span class="r-eyebrow">{GROUPS[p["group"]]}</span><h1>{html.escape(p["heading"])}</h1>'
+                + render(p['lines'])
+                + '<h2>More guides</h2><ul class="pg-more">' + ''.join(f'<li><a href="/{m["file"]}">{html.escape(m["heading"])}</a></li>' for m in more) + '</ul>'
+                + arcade_links()
+                + f'<nav class="r-related" aria-label="Explore more games"><h2>Something else to try</h2><a href="/arcade.html">Word &amp; logic games</a><a href="/{HUB}">All play guides</a><a href="/daily.html">Daily Ten</a><a href="/categories.html">All games</a></nav>')
+        page(p['file'], p['title'], p['description'], body, prose=True)
+    hub = (css + '<p class="r-breadcrumb"><a href="/">Home</a> / Play guides</p><span class="r-eyebrow">TheQuizRealm</span><h1>Play guides: games, puzzles and answers</h1>'
+           '<p>Looking for something to play, the answer to a puzzle or a better way to solve one? Pick a guide. Each one links straight to the games it mentions, all free in your browser.</p>')
+    for number, group in enumerate(GROUPS):
+        hub += f'<h2>{group}</h2><ul class="pg-hub">' + ''.join(
+            f'<li><a href="/{p["file"]}"><b>{html.escape(p["heading"])}</b><small>{html.escape(p["description"])}</small></a></li>' for p in pages if p['group'] == number) + '</ul>'
+    hub += arcade_links() + '<nav class="r-related" aria-label="Explore more games"><h2>Something else to try</h2><a href="/arcade.html">Word &amp; logic games</a><a href="/game-guides.html">Field notes</a><a href="/categories.html">All games</a></nav>'
+    page(HUB, 'Play Guides: Free Games, Puzzles and Answers | TheQuizRealm', 'Guides to free browser games, brain teasers with answers and puzzle strategies, each linked to games you can play now.', hub, prose=True)
+    featured = ''.join(f'<li><a href="/{p["file"]}">{html.escape(p["heading"])}</a></li>' for p in pages)
+    for file in ('arcade.html', 'game-guides.html'):
+        insert(file, f'<section class="r-section"><h2><a href="/{HUB}">Play guides</a></h2><p>What to play, puzzle answers and how to solve them.</p><ul style="columns:260px;line-height:2">{featured}</ul></section>')
+    return [p['file'] for p in pages] + [HUB]
+
+if __name__ == '__main__':
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import rebuild_site
+    print(len(build(rebuild_site.page)), 'pages written')
