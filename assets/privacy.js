@@ -53,11 +53,12 @@
   function show(reopen=true){
     hide();
     const el=document.createElement('section');el.id='qr-consent';el.className='qr-consent';el.setAttribute('aria-label','Privacy choices');
-    el.innerHTML='<div><p><strong>Can we count your visit?</strong> With your OK, Google Analytics cookies show us which games to improve. <a href="/privacy.html">Privacy details</a></p></div><div class="qr-consent-actions"><button type="button" data-choice="no">No thanks</button><button type="button" data-choice="yes">Yes, count me</button></div>';
+    // The floating card and wording the site used before the 28 December layout change.
+    el.innerHTML='<div class="qr-consent-copy"><strong>Your play, your choice.</strong><p>Progress stays in this browser. Optional analytics helps us improve the games. <a href="/privacy.html">Privacy details</a></p></div><div class="qr-consent-actions"><button type="button" data-choice="no">Essential only</button><button type="button" data-choice="yes">Allow analytics</button></div>';
     el.querySelector('[data-choice="no"]').onclick=()=>choose(false);el.querySelector('[data-choice="yes"]').onclick=()=>choose(true);
     document.body.append(el);document.body.classList.add('qr-asking');
     // Reserve the same height under the page so the bar never covers the last button.
-    const space=()=>document.body.style.setProperty('--qr-consent-space',el.offsetHeight+'px');
+    const space=()=>document.body.style.setProperty('--qr-consent-space',(el.offsetHeight+24)+'px');
     space();if(window.ResizeObserver){watcher=new ResizeObserver(space);watcher.observe(el);}
     if(reopen)el.querySelector('button').focus({preventScroll:true});
   }
