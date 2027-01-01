@@ -15,7 +15,7 @@ test('header routes to trivia, arcade and focused library search',async({page})=
     await page.getByRole('button',{name:'Menu',exact:true}).click();
     await page.locator('.qr-menu-main').getByText(name,{exact:true}).click();
   };
-  await tab('Trivia');
+  await page.locator('.qr-tabs').getByText('Trivia').click();
   await expect(page.locator('[data-filter=trivia]')).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('#library-grid article:visible:not([data-kind=trivia])')).toHaveCount(0);
   await tab('Arcade');
@@ -41,13 +41,13 @@ test('all featured cards lead to illustrated hubs with working games and related
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width+1);
   }
 });
-test('the main button opens the two-player duel',async({page})=>{
+test('the feature starts a geography quiz',async({page})=>{
   await page.locator('.scene:visible .start').click();
-  await expect(page).toHaveURL(/duel\.html$/);
-  await expect(page.locator('#duel-settings')).toBeVisible();
+  await expect(page).toHaveURL(/quiz\.html\?category=geography/);
+  await expect(page.locator('.r-question')).toBeVisible();
 });
-test('two-player and solo shelves each promote four different games and their full collection',async({page})=>{
-  for(const [id,title,href] of [['duels','Games for two','/duel-games.html'],['solo','Play on your own','/categories.html?filter=trivia']]){
+test('Arcade, Trivia and Duels each promote four different games and their full collection',async({page})=>{
+  for(const [id,title,href] of [['arcade','Arcade','/arcade.html'],['trivia','Trivia','/categories.html?filter=trivia'],['duels','Duels','/duel-games.html']]){
     const section=page.locator('#'+id);
     await expect(section.getByRole('heading',{name:title,exact:true})).toBeVisible();
     await expect(section.locator('.row-title a')).toHaveAttribute('href',href);
