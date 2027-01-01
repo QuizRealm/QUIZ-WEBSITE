@@ -1,9 +1,10 @@
-"""Build assets/maps/world.js (country outlines as SVG paths, Natural Earth projection) from world-atlas data.
-Usage: python tools/build_world_map.py"""
-import json, math
+"""Build assets/maps/world.js, and with "hd" the finer assets/maps/world-hd.js, from world-atlas data.
+Usage: python tools/build_world_map.py [hd]"""
+import json, math, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
-topo = json.loads((ROOT / 'elsewhen' / 'countries-50m.json').read_text(encoding='utf-8'))
+HD = 'hd' in sys.argv
+topo = json.loads((ROOT / 'elsewhen' / ('countries-10m.json' if HD else 'countries-50m.json')).read_text(encoding='utf-8'))
 W, XMAX, YMAX = 1000.0, 0.8707 * math.pi, 1.4224
 K = W / (2 * XMAX)
 H = round(2 * YMAX * K)
@@ -69,12 +70,14 @@ for g in topo['objects']['countries']['geometries']:
     centres[name] = [round((min(xs) + max(xs)) / 2, 1), round((min(ys) + max(ys)) / 2, 1), 1 if max(max(xs) - min(xs), max(ys) - min(ys)) < 7 else 0]
     d = ''
     for i, part in enumerate(parts):
-        if i and area(part) < 0.4: continue
-        s = simplify(part, 0.22)
+        if i and area(part) < (0.03 if HD else 0.4): continue
+        s = simplify(part, 0.06 if HD else 0.22)
         if len(s) < 3: s = part
-        d += 'M' + 'L'.join(f'{x:.1f} {y:.1f}' for x, y in s) + 'Z'
+        d += 'M' + 'L'.join((f'{x:.2f} {y:.2f}' if HD else f'{x:.1f} {y:.1f}') for x, y in s) + 'Z'
     paths[name] = d
 out = ROOT / 'assets' / 'maps'; out.mkdir(parents=True, exist_ok=True)
-(out / 'world.js').write_text('/* Country outlines from Natural Earth via world-atlas. Built by tools/build_world_map.py. */\nwindow.WORLD=' +
-    json.dumps({'w': int(W), 'h': H, 'paths': paths, 'centres': centres}, ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf-8')
-print(len(paths), 'countries, height', H, ',', round((out / 'world.js').stat().st_size / 1024), 'KB')
+target = out / ('world-hd.js' if HD else 'world.js')
+data = {'paths': paths} if HD else {'w': int(W), 'h': H, 'paths': paths, 'centres': centres}
+target.write_text('/* Country outlines from Natural Earth via world-atlas. Built by tools/build_world_map.py. */\nwindow.' +
+    ('WORLD_HD=' if HD else 'WORLD=') + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf-8')
+print(target.name, len(paths), 'countries,', round(target.stat().st_size / 1024), 'KB')

@@ -45,20 +45,34 @@ function greatCircle([a, b], steps = 40) {
   });
 }
 
-let svg, base, art, over, map, view, uid = 0;
+let svg, base, art, over, map, view, uid = 0, terrain, outline = W.paths, hdAsked = false;
+/* sharper picture and finer borders, fetched only when the screen or the zoom can show them */
+function sharpen() {
+  if (terrain && !terrain.dataset.sharp) { terrain.dataset.sharp = '1'; const big = new Image(); big.onload = () => terrain.setAttribute('href', big.src); big.src = '/assets/maps/earth-4k.jpg'; }
+  if (outline !== W.paths) return;
+  if (window.WORLD_HD) return swapOutlines();
+  if (hdAsked) return; hdAsked = true;
+  const tag = document.createElement('script'); tag.src = '/assets/maps/world-hd.js'; tag.onload = swapOutlines; document.head.append(tag);
+}
+function swapOutlines() {
+  outline = {...W.paths, ...window.WORLD_HD.paths};
+  document.querySelectorAll('.mm-svg [data-name]').forEach(p => { if (outline[p.dataset.name]) p.setAttribute('d', outline[p.dataset.name]); });
+}
 function build(host) {
   svg = el('svg', {viewBox: `0 0 ${W.w} ${W.h}`, role: 'img', 'aria-label': 'Mystery world map', class: 'mm-svg'});
   const defs = el('defs', {}, svg);
   defs.innerHTML = '<radialGradient id="mm-sea" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#12284a"/><stop offset="1" stop-color="#070f22"/></radialGradient><filter id="mm-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
   el('rect', {x: -500, y: -300, width: W.w + 1000, height: W.h + 600, fill: 'url(#mm-sea)'}, svg);
+  terrain = el('image', {href: '/assets/maps/earth-2k.jpg', x: 0, y: 0, width: W.w, height: W.h, preserveAspectRatio: 'none'}, svg);
   const grid = el('g', {class: 'mm-grid'}, svg);
   for (let lat = -60; lat <= 60; lat += 30) el('path', {d: curve(Array.from({length: 37}, (_, i) => [lat, -180 + i * 10]))}, grid);
   for (let lon = -150; lon <= 150; lon += 30) el('path', {d: curve(Array.from({length: 19}, (_, i) => [-90 + i * 10, lon]))}, grid);
   base = el('g', {class: 'mm-land'}, svg);
-  for (const name in W.paths) el('path', {d: W.paths[name], 'data-name': name}, base);
+  for (const name in W.paths) el('path', {d: outline[name] || W.paths[name], 'data-name': name}, base);
   art = el('g', {class: 'mm-art'}, svg);
   over = el('g', {class: 'mm-over'}, svg);
   host.replaceChildren(svg);
+  if (host.clientWidth * (window.devicePixelRatio || 1) > 1300) sharpen();
   let drag = null;
   svg.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY, v: [...view]}; svg.setPointerCapture(e.pointerId); });
   svg.addEventListener('pointermove', e => { if (!drag) return; const s = view[2] / svg.clientWidth; setView([drag.v[0] - (e.clientX - drag.x) * s, drag.v[1] - (e.clientY - drag.y) * s, view[2], view[3]]); });
@@ -71,6 +85,7 @@ function setView(v) {
   svg.setAttribute('viewBox', view.map(n => n.toFixed(1)).join(' '));
   /* keep lines, dots and words the same size on screen when zoomed */
   svg.style.setProperty('--z', (w / W.w).toFixed(3));
+  if (w < W.w * 0.75) sharpen();
 }
 function homeView(m) {
   if (!m.view) return [0, 0, W.w, W.h];
@@ -80,7 +95,7 @@ function homeView(m) {
   const w = Math.max(Math.max(...xs) - Math.min(...xs), (Math.max(...ys) - Math.min(...ys)) * W.w / W.h);
   return [(Math.max(...xs) + Math.min(...xs)) / 2 - w / 2, (Math.max(...ys) + Math.min(...ys)) / 2 - w * W.h / W.w / 2, w, w * W.h / W.w];
 }
-function zoom(f) { const w = view[2] * f, h = view[3] * f; setView([view[0] + (view[2] - w) / 2, view[1] + (view[3] - h) / 2, w, h]); }
+function zoom(f) { const w = view[2] * f, h = view[3] * f; setView([view[0] + (view[2] - w) / 2, view[1] + (view[3] - h) / 2, w, h]); if (svg.classList.contains('mm-revealed')) nameCountries(); }
 
 const line = (d, cls, parent, extra = {}) => el('path', {d, class: cls, ...extra}, parent);
 function mover(path, glyph, seconds, delay, cls, rotate = false) {
@@ -97,7 +112,7 @@ const draw = {
   countries(layer) {
     const items = layer.names.map(n => ({n, c: W.centres[n], p: base.querySelector(`[data-name="${CSS.escape(n)}"]`)})).filter(x => x.p).sort((a, b) => a.c[0] - b.c[0]);
     items.forEach((x, i) => {
-      const p = line(W.paths[x.n], 'mm-country', art);
+      const p = line(outline[x.n] || W.paths[x.n], 'mm-country', art, {'data-name': x.n});
       p.style.animationDelay = (i * Math.min(60, 1400 / items.length)) + 'ms';
       if (x.c[2]) dot([x.c[0], x.c[1]], 5, 'mm-tiny', art).style.animationDelay = p.style.animationDelay;
     });
@@ -175,7 +190,7 @@ function show(m, host) {
 function reveal() {
   svg.classList.add('mm-revealed');
   svg.style.setProperty('--c', map.colour || ACCENT);
-  if (!map.icon) return;
+  if (!map.icon) return nameCountries();
   const spots = [];
   map.layers.forEach(l => {
     if (l.type === 'countries') l.names.forEach(n => { const c = W.centres[n]; if (c) spots.push([c[0], c[1]]); });
@@ -186,9 +201,31 @@ function reveal() {
     if (l.type === 'orbits') [[30, -100], [-20, 20], [45, 90]].forEach(p => spots.push(project(p)));
     if (l.type === 'winds') [[45, -40], [15, -140], [-45, 80]].forEach(p => spots.push(project(p)));
   });
+  nameCountries();
   const shown = [];
   spots.forEach(s => { if (shown.length < 14 && shown.every(t => Math.hypot(t[0] - s[0], t[1] - s[1]) > 48 * view[2] / W.w)) shown.push(s); });
-  shown.forEach((s, i) => { const t = el('text', {x: s[0], y: s[1], class: 'mm-icon', 'text-anchor': 'middle'}, over); t.textContent = map.icon; t.style.animationDelay = (i * 90) + 'ms'; });
+  const named = map.layers.some(l => l.type === 'countries'), lift = named ? 9 * view[2] / Math.max(320, svg.clientWidth) : 0;
+  if (named) shown.length = Math.min(shown.length, 7);
+  shown.forEach((s, i) => { const t = el('text', {x: s[0], y: s[1] - lift, class: 'mm-icon', 'text-anchor': 'middle'}, over); t.textContent = map.icon; t.style.animationDelay = (i * 90) + 'ms'; });
+}
+
+/* write the names of the shaded countries, biggest first, skipping any that would overlap */
+const SHORT = {'United States of America': 'United States', 'Dem. Rep. Congo': 'DR Congo', 'Central African Rep.': 'Central African Republic', 'Bosnia and Herz.': 'Bosnia', 'Dominican Rep.': 'Dominican Republic', 'Eq. Guinea': 'Equatorial Guinea', 'eSwatini': 'Eswatini', 'Macedonia': 'North Macedonia', 'Solomon Is.': 'Solomon Islands', 'St. Vin. and Gren.': 'St Vincent', 'Antigua and Barb.': 'Antigua', 'St. Kitts and Nevis': 'St Kitts', 'S. Sudan': 'South Sudan', 'Trinidad and Tobago': 'Trinidad'};
+function nameCountries() {
+  over.querySelectorAll('.mm-name').forEach(n => n.remove());
+  const names = map.layers.filter(l => l.type === 'countries').flatMap(l => l.names).filter(n => W.centres[n] && n !== 'Antarctica');
+  const unit = (view[2] / W.w) * (W.w / Math.max(320, svg.clientWidth));
+  const taken = [];
+  const size = n => { const b = art.querySelector(`[data-name="${CSS.escape(n)}"]`)?.getBBox(); return b ? b.width * b.height : 0; };
+  names.map(n => [n, size(n)]).sort((a, b) => b[1] - a[1]).forEach(([n]) => {
+    const [x, y] = W.centres[n], text = SHORT[n] || n, w = text.length * 6.4 * unit, h = 14 * unit;
+    const box = [x - w / 2, y + 2 * unit, x + w / 2, y + 2 * unit + h];
+    if (x < view[0] || x > view[0] + view[2] || y < view[1] || y > view[1] + view[3]) return;
+    if (taken.some(t => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) return;
+    taken.push(box);
+    const t = el('text', {x: x.toFixed(1), y: (y + 13 * unit).toFixed(1), class: 'mm-name', 'text-anchor': 'middle'}, over);
+    t.textContent = text; t.style.fontSize = (11 * unit).toFixed(2) + 'px'; t.style.strokeWidth = (3 * unit).toFixed(2) + 'px';
+  });
 }
 
 /* ---------- the quiz ---------- */
@@ -262,7 +299,7 @@ $('prevBtn').onclick = () => { if (at > 0) { at--; load(); } };
 $('againBtn').onclick = () => { svg = null; start(); };
 $('zoomIn').onclick = () => zoom(0.7);
 $('zoomOut').onclick = () => zoom(1 / 0.7);
-$('zoomReset').onclick = () => setView(homeView(map));
+$('zoomReset').onclick = () => { setView(homeView(map)); if (svg.classList.contains('mm-revealed')) nameCountries(); };
 $('mapCount').textContent = window.MAPS.length;
 teaser();
 window.MysteryMaps = {show, reveal, maps: window.MAPS};
