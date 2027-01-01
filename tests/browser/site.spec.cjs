@@ -12,20 +12,29 @@ async function correctAnswer(page){
 }
 test('home is readable, responsive and links to real games',async({page},info)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');await essential(page);
-  await expect(page.getByRole('heading',{level:1})).toHaveText('Game nightstarts here.');await expect(page.getByRole('link',{name:'Play the Daily Ten',exact:false}).first()).toBeVisible();
-  await expect(page.locator('.night-hero .go')).toHaveAttribute('href','/duel.html');
-  await expect(page.locator('.night-hero .go')).toBeInViewport();
+  await expect(page.getByRole('heading',{level:1})).toHaveText('World Geography');await expect(page.getByRole('link',{name:'Play the Daily Ten',exact:false}).first()).toBeVisible();
+  await expect(page.locator('.scene:visible .start')).toHaveAttribute('href','/quiz.html?category=geography');
+  await expect(page.locator('.scene:visible .start')).toBeInViewport();
   await expect(page.getByRole('heading',{name:'Popular games'})).toBeVisible();
   expect(await page.locator('.home-popular .night-play').evaluateAll(as=>as.map(a=>a.getAttribute('href')))).toEqual(['/duel.html','/quiz.html?category=mixed','/group-hub.html','/which-came-first.html']);
   await expect(page.getByRole('link',{name:'See more games',exact:true})).toHaveAttribute('href','/categories.html?show=all');
-  await expect(page.locator('.night-ways .home-duels')).toHaveAttribute('href','/duel-games.html');
-  const topics=page.locator('.home-fold summary').filter({hasText:'Explore by topic'});
-  await expect(page.locator('.night-topics')).toBeHidden();
-  await topics.click();await expect(page.locator('.night-topics')).toBeVisible();
-  await topics.click();await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+  await expect(page.locator('.qr-tabs a')).toHaveText(['All games','Arcade','Trivia','Duels','Hubs']);
+  await expect(page.locator('.qr-tabs a').nth(3)).toHaveAttribute('href','/duel-games.html');
+  await expect(page.locator('.hub-row a')).toHaveCount(6);
+  await expect(page.locator('.hub-row')).toBeVisible();
+  for(const id of ['arcade','trivia','duels','words-logic','quick-games','play-together','reflections']){
+    await expect(page.locator('#'+id+' .night-play').first()).toBeVisible();
+  }
+  await page.getByLabel('Next feature').click();
+  await expect(page.locator('.scene:visible .start')).toHaveAttribute('href','/duel.html');
+  await page.getByLabel('Previous feature').click();
   await expect(page.locator('.qr-site-header .qr-brand')).toHaveText('TheQuizRealm');await expect(page.locator('.qr-site-header .qr-brand img')).toHaveAttribute('src','/android-chrome-192x192.png');
-  await expect(page.locator('.r-card')).toHaveCount(4);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
-  if(info.project.name==='mobile'){await page.getByRole('button',{name:'Menu',exact:true}).click();await expect(page.getByRole('navigation',{name:'Main navigation'})).toBeVisible();}
+  await expect(page.locator('.home-popular .r-card')).toHaveCount(4);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+  const menu=page.getByRole('button',{name:'Menu',exact:true});
+  await menu.click();
+  await expect(page.getByRole('navigation',{name:'Main navigation'})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveAttribute('aria-expanded','false');
   expect(errors).toEqual([]);await page.screenshot({path:path.join('test-results','home-'+info.project.name+'.png'),fullPage:true});
 });
 test('library search, category filters and empty state work',async({page})=>{

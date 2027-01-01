@@ -3,7 +3,25 @@
   'use strict';
   function setup(root){
     const button=root.querySelector('.qr-menu-toggle'),nav=root.querySelector('.qr-header-nav');
-    if(button&&nav){button.onclick=()=>{const open=button.getAttribute('aria-expanded')!=='true';button.setAttribute('aria-expanded',String(open));nav.classList.toggle('open',open);};root.addEventListener('keydown',e=>{if(e.key==='Escape'){button.setAttribute('aria-expanded','false');nav.classList.remove('open');button.focus();}});}
+    if(button && nav && !button.onclick){
+      function toggle(open){
+        button.setAttribute('aria-expanded',String(open));
+        nav.classList.toggle('open',open);
+      }
+      button.onclick=()=>toggle(!nav.classList.contains('open'));
+      document.addEventListener('keydown',event=>{
+        if(event.key==='Escape' && nav.classList.contains('open')){
+          toggle(false);
+          button.focus();
+        }
+      });
+      function closeOutside(event){
+        if(!button.contains(event.target) && !nav.contains(event.target))toggle(false);
+      }
+      document.addEventListener('click',closeOutside);
+      document.addEventListener('focusin',closeOutside);
+      nav.addEventListener('click',()=>toggle(false));
+    }
     root.querySelectorAll('[data-privacy]').forEach(b=>b.onclick=()=>window.RealmPrivacy?.show());
     window.GameEngine?.updateHeaderUI();
   }

@@ -17,6 +17,7 @@ DATE_PAGES = set(('chemistry-sparks midnight-dilemmas pillow-talk-test paradox-d
                   'article-seduction-archetypes article-red-flags-vs-beige-flags rishta-auntie-red-flag').split())
 # Game pieces drawn with the same controls and type as the play screens.
 TILES = {
+    'tug-of-war-trivia':['←','→'],'trivia-auction':['3','5','8'],
     'duel':['1','VS','1'], 'minigames':['✎','?'],
     'tic-tac-toe-trivia':list('XO  XO OX'),'split-screen-trivia':['✓','×'],
     'group-hub':['A','B','C','D'],'daily':['10'],'nexus':['A','B','C','D'],
@@ -108,6 +109,7 @@ def finish(name, text, catalog, collections, aliases=False):
         if not pic or not (ROOT/pic).is_file() or pic.endswith('.svg') or stem in TILES:
             # When a card uses a new illustration, retain the established OG image if present.
             pic='assets/game-night.webp'
+        if stem=='index':pic='assets/geography-feature.webp'
         pic=ORIGIN+'/'+pic.lstrip('/')
         if meta_value(text,'og:image').endswith('/qr-hero-banner-1920x900.webp'):
             text=text.replace('content="'+ORIGIN+'/assets/qr-hero-banner-1920x900.webp"','content="'+pic+'"',1)

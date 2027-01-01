@@ -47,18 +47,25 @@
       if(expanded)url.searchParams.set('show','all');else url.searchParams.delete('show');
       history.replaceState(null,'',url);
       apply();
-      if(expanded){
-        const next=library.children[limit];
-        next?.querySelector('.night-play')?.focus({preventScroll:true});
-        next?.scrollIntoView({block:'start'});
-      }else more.scrollIntoView({block:'center'});
     });
+    function focusSearch(){
+      if(location.hash==='#game-search')search?.focus();
+    }
+    window.addEventListener('hashchange',focusSearch);
+    focusSearch();
     window.addEventListener('realm:progress',apply);
     search?.addEventListener('input',apply);sort?.addEventListener('change',apply);
     const filters=[...document.querySelectorAll('[data-filter]')];
     filters.forEach(button=>button.onclick=()=>{
       kind=button.dataset.filter;
       filters.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+      for(const link of document.querySelectorAll('.qr-tabs a[href^="/categories.html"]')){
+        if(location.pathname==='/categories.html'){
+          const filter=new URL(link.href).searchParams.get('filter')||'all';
+          if(kind===filter)link.setAttribute('aria-current','page');
+          else link.removeAttribute('aria-current');
+        }
+      }
       const url=new URL(location.href);
       if(kind==='all')url.searchParams.delete('filter');else url.searchParams.set('filter',kind);
       history.replaceState(null,'',url);
