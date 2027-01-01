@@ -30,7 +30,7 @@ test('real quiz on a simulated production host respects opt-in and withdrawal',a
 test('a saved game follows the player from the home screen to the profile',async({page})=>{
  await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
  await page.goto('/');
- await page.getByText('Essential only',{exact:true}).click();
+ await page.getByText('No thanks',{exact:true}).click();
  await page.locator('.night-fav').first().click();
  await page.goto('/categories.html?filter=saved');
  await expect(page.locator('.r-card:visible')).toHaveCount(1);
