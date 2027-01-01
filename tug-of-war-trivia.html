@@ -219,7 +219,7 @@
         .custom-scroll::-webkit-scrollbar { width: 4px; }
         .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
     </style>
-<title>Tug-of-War Trivia | No rounds Duel | TheQuizRealm</title><meta name="description" content="Play Tug-of-War Trivia. A premium rapid-fire multiplayer quiz. Answer correctly to pull the rope to your side. The ultimate test of trivia momentum."><meta name="robots" content="index,follow"><link rel="canonical" href="https://thequizrealm.com/tug-of-war-trivia.html"><meta name="google-adsense-account" content="ca-pub-6205081520399538"><meta name="theme-color" content="#0a142d"><meta property="og:title" content="Tug-of-War Trivia | No rounds Duel | TheQuizRealm"><meta property="og:description" content="Play Tug-of-War Trivia. A premium rapid-fire multiplayer quiz. Answer correctly to pull the rope to your side. The ultimate test of trivia momentum."><meta property="og:url" content="https://thequizrealm.com/tug-of-war-trivia.html"><meta property="og:type" content="website"><link rel="stylesheet" href="/assets/realm.css?v=cab0779ac959"><script src="/assets/privacy.js?v=f722a74e9b28" defer></script><script src="/assets/progress.js?v=07392a12b3b2" defer></script><script src="/components.js?v=197d5ce755e6" defer></script><!--night:start--><link rel="stylesheet" href="/assets/night.css?v=2a6c26ef60d4"><meta property="og:site_name" content="TheQuizRealm"><meta property="og:image" content="https://thequizrealm.com/assets/game-night.webp"><meta name="twitter:card" content="summary_large_image"><!--night:end--></head>
+<title>Tug-of-War Trivia for Two Players — Free | TheQuizRealm</title><meta name="description" content="Every right answer pulls the rope your way. Pull it all the way across to win. A free trivia game for two players on one phone."><meta name="robots" content="index,follow"><link rel="canonical" href="https://thequizrealm.com/tug-of-war-trivia.html"><meta name="google-adsense-account" content="ca-pub-6205081520399538"><meta name="theme-color" content="#0a142d"><meta property="og:title" content="Tug-of-War Trivia for Two Players — Free | TheQuizRealm"><meta property="og:description" content="Every right answer pulls the rope your way. Pull it all the way across to win. A free trivia game for two players on one phone."><meta property="og:url" content="https://thequizrealm.com/tug-of-war-trivia.html"><meta property="og:type" content="website"><link rel="stylesheet" href="/assets/realm.css?v=cab0779ac959"><script src="/assets/privacy.js?v=f722a74e9b28" defer></script><script src="/assets/progress.js?v=07392a12b3b2" defer></script><script src="/components.js?v=197d5ce755e6" defer></script><!--night:start--><link rel="stylesheet" href="/assets/night.css?v=2a6c26ef60d4"><meta property="og:site_name" content="TheQuizRealm"><meta property="og:image" content="https://thequizrealm.com/assets/game-night.webp"><meta name="twitter:card" content="summary_large_image"><!--night:end--></head>
 
 <body data-qr-view="game" data-archive="tug-of-war-trivia" data-paper="dark" class="flex flex-col antialiased">
     <!-- Google Tag Manager (noscript) -->
@@ -421,6 +421,7 @@
 
     <nav class="r-related" aria-label="Explore more games"><h2>Something else to try</h2><a href="/duel.html">Same-Device Duel</a><a href="/group-hub.html">Host a Trivia Night</a><a href="/tic-tac-toe-trivia.html">Tic-Tac-Toe Trivia</a><a href="/categories.html">All games</a></nav><quiz-footer><footer class="qr-site-footer"><div class="qr-footer-inner"><div class="qr-footer-top"><div><a class="qr-brand" href="/" aria-label="TheQuizRealm home"><img class="qr-brand-logo" src="/android-chrome-192x192.png" alt="" width="42" height="42"><span>TheQuiz<span class="qr-brand-realm">Realm</span></span></a><p>A little curiosity. A good challenge. Free browser games for your everyday break.</p></div><div><strong>Find your next game</strong><ul><li><a href="/daily.html">The Daily Ten</a></li><li><a href="/quiz.html">General knowledge quiz</a></li><li><a href="/categories.html">All games</a></li><li><a href="/arcade.html">Word &amp; logic games</a></li><li><a href="/identity-lab.html">Reflection quizzes</a></li><li><a href="/couples-trivia-games-online.html#date-night">Date night</a></li><li><a href="/directory.html">Complete directory</a></li></ul></div><div><strong>Behind the games</strong><ul><li><a href="/about.html">About TheQuizRealm</a></li><li><a href="/editorial-policy.html">How we make things</a></li><li><a href="/game-guides.html">Field notes &amp; guides</a></li><li><a href="/contact.html">Contact &amp; corrections</a></li><li><a href="/FAQ.html">Common questions</a></li></ul></div><div><strong>Your space</strong><ul><li><a href="/profile.html">My progress</a></li><li><a href="/achievements.html">Achievements</a></li><li><a href="/privacy.html">Privacy</a></li><li><a href="/Terms.html">Terms</a></li><li><button class="qr-text-button" type="button" data-privacy>Privacy choices</button></li></ul></div></div><div class="qr-footer-bottom"><span>© 2027 TheQuizRealm. Made for curious people.</span><span>Free to play · No subscriptions</span></div></div></footer></quiz-footer>
 
+    <script src="/data.js?v=2b4dbb497b1b" defer></script><script src="/assets/rounds.js?v=81585b51fe2a" defer></script>
     <script>
         // ==========================================
         // MASSIVE HARDCODED QUESTION BANK (70+ Qs)
@@ -476,6 +477,27 @@
             { q: "Captain America's shield is made of?", options: ["Adamantium", "Vibranium", "Promethium", "Carbonadium"], a: 1 }
         ];
 
+        // Adds the site's main question bank, so that the same few questions do not keep coming back.
+        // Short ones only, because there are 10 seconds to read and answer.
+        const MAIN_TOPICS = { mix: ['geography', 'history', 'science', 'food', 'worldCapitals', 'biology'] };
+        function mainQuestions(key) {
+            const topics = MAIN_TOPICS[key];
+            if (!topics || typeof QUESTION_BANKS === 'undefined' || !window.RealmRounds) return [];
+            const found = new Map();
+            topics.forEach(topic => (QUESTION_BANKS[topic]?.easy || []).forEach(q => {
+                if (q.question.length <= 90 && q.options.length === 4 && q.options.every(o => o.length <= 30)) {
+                    const order = [0, 1, 2, 3].sort(() => 0.5 - Math.random());
+                    found.set(q.question, { q: q.question, options: order.map(i => q.options[i]), a: order.indexOf(q.correctIndex) });
+                }
+            }));
+            return [...found.values()];
+        }
+        function freshPool(own, key) {
+            const all = new Map([...mainQuestions(key), ...own].map(q => [q.q.toLowerCase(), q]));
+            return [...all.values()].map(q => [Math.random(), q]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+        }
+
+
         // ==========================================
         // GAME STATE
         // ==========================================
@@ -517,7 +539,7 @@
 
             ropeValue = 50;
             currentPlayer = 1;
-            activePool = [...RAPID_BANK].sort(() => 0.5 - Math.random());
+            activePool = freshPool(RAPID_BANK, 'mix');
 
             updateRopeVisuals();
             switchScreen('setup-screen', 'game-screen');
@@ -563,7 +585,7 @@
             updateTurnUI();
 
             if (activePool.length === 0) {
-                activePool = [...RAPID_BANK].sort(() => 0.5 - Math.random());
+                activePool = freshPool(RAPID_BANK, 'mix');
             }
 
             const qData = activePool.pop();

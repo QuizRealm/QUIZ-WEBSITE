@@ -80,3 +80,49 @@
 .rd-nextgame small{display:block;font-size:13px;color:#a9b8d8}
 .rd-nextart{flex:none;display:grid;place-items:center;width:58px;height:58px;border-radius:14px;background:#edac3a;color:#14203a;font:800 23px/1 var(--night-title)}
 @media(max-width:520px){.rd-picks{gap:7px;margin-top:12px}.rd-picks button{min-height:46px;font-size:15px}.rd-timer{margin:4px 0 8px}}
+
+/* Duel, faster turns */
+body.rd-playing :is(.r-page-head:has(+#duel-app),#duel-app~.r-prose){display:none}
+body.rd-playing #duel-app{margin-top:14px}
+#duel-app .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.rd-levels{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:12px 0 0;padding:4px;border:0;border-radius:14px;background:#0a1630;min-width:0}
+.rd-levels input{position:absolute;opacity:0;pointer-events:none}
+.rd-levels span{display:grid;place-items:center;min-height:44px;border-radius:11px;font:750 15px/1 var(--night-font);color:#cbd8f2;cursor:pointer}
+.rd-levels input:checked+span{background:#2b3f6b;color:#fff8e9}
+.rd-levels input:focus-visible+span{outline:3px solid #ffcc58}
+#duel-app .rd-play{max-width:680px;margin-inline:auto;--turn:#64e5cb;border-top:5px solid var(--turn)}
+#duel-app .rd-play[data-seat="2"]{--turn:#ff987c}
+#duel-app .rd-board{margin-bottom:16px}
+#duel-app .rd-board .rd-score{grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:10px 12px;gap:7px 8px;opacity:.72}
+#duel-app .rd-board .rd-score[aria-current]{opacity:1}
+#duel-app .rd-board .rd-score>span{justify-content:flex-start;min-width:0}
+.rd-board em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#duel-app .rd-board strong{font-size:28px;line-height:1}
+.rd-board .rd-dots{grid-column:1/-1}
+.rd-board .rd-dots i{max-width:none;min-height:10px;line-height:20px;border-radius:6px;font-size:12px}
+.rd-board .rd-dots i:empty{min-height:20px}
+#duel-app .rd-play .r-game-status{font-size:15px;color:var(--turn);font-weight:750}
+#duel-app .rd-play .r-question{font-size:clamp(25px,5.2vw,36px);line-height:1.16;margin:10px 0 18px;outline:none}
+#duel-app .rd-play .r-option{min-height:58px;font-size:17px;border-width:2px}
+#duel-app .rd-play .r-option:not(:disabled):active{transform:scale(.985)}
+#duel-app .rd-play .r-option:disabled{opacity:.55}
+#duel-app .rd-play .r-option.correct{opacity:1;background:#1c7a63;border-color:#64e5cb;color:#fff}
+#duel-app .rd-play .r-option.wrong{opacity:1;background:#8d3a33;border-color:#ff997e;color:#fff}
+.rd-time{height:7px;border-radius:7px;background:#0a1630;overflow:hidden;margin-top:8px}
+.rd-time i{display:block;height:100%;border-radius:7px;background:var(--turn);transform-origin:left;animation:rd-time 15s linear forwards}
+.rd-time.stop i{animation-play-state:paused}
+@keyframes rd-time{to{transform:scaleX(0)}}
+#duel-app .rd-play .r-feedback{text-align:center;padding:16px;margin-top:14px}
+#duel-app .rd-play .r-feedback p{margin:0 0 8px;font-size:17px}
+#duel-app .rd-play .r-feedback .r-button{width:100%;margin-top:6px}
+#duel-app .r-feedback.good strong{color:#64e5cb}
+#duel-app .r-feedback.bad strong{color:#ffad98}
+#duel-app .rd-final{position:relative;overflow:hidden}
+#duel-app .rd-versus .rd-seat{opacity:.82}
+#duel-app .rd-versus .rd-seat.won{opacity:1;background:#1a2d55;box-shadow:0 0 0 3px var(--seat)}
+.rd-series{margin:14px 0 0;font-size:16px;color:#e4ebfb}
+.rd-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.rd-confetti i{position:absolute;top:-16px;width:9px;height:15px;border-radius:2px;animation:rd-fall 2.2s ease-in forwards}
+@keyframes rd-fall{to{transform:translateY(620px) rotate(var(--spin));opacity:0}}
+@media(max-width:520px){.rd-levels{margin-top:8px}.rd-levels span{min-height:40px}#duel-app .rd-play{padding:12px 13px 14px}#duel-app .rd-play .r-options{gap:8px}#duel-app .rd-play .r-option{min-height:54px}}
+@media(prefers-reduced-motion:reduce){.rd-time i{animation-timing-function:steps(15)}}

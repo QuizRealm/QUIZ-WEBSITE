@@ -1,7 +1,7 @@
 const {test,expect}=require('@playwright/test');
 test.beforeEach(async({context})=>{await context.route('**/*',route=>{const u=new URL(route.request().url());return u.hostname==='127.0.0.1'?route.continue():route.fulfill({body:'',contentType:'text/javascript'});});await context.addInitScript(()=>localStorage.setItem('qr_consent_v1','{"analytics":false}'));});
 test('duel enforces the optional timer',async({page})=>{
- await page.goto('/duel.html');await page.locator('#duel-timed').check();await page.getByRole('button',{name:'Start the duel'}).click();await page.getByRole('button',{name:'I’m ready'}).click();await expect(page.getByText('Time’s up.',{exact:false})).toBeVisible({timeout:18000});await expect(page.locator('[data-answer]:enabled')).toHaveCount(0);await page.getByRole('button',{name:'Pass the device'}).click();await expect(page.getByRole('heading',{name:'Over to Player two.'})).toBeVisible();
+ await page.goto('/duel.html');await page.locator('#duel-timed').check();await page.getByRole('button',{name:'Start the duel'}).click();await page.getByRole('button',{name:'I’m ready'}).click();await expect(page.getByText('Time’s up.',{exact:false})).toBeVisible({timeout:18000});await expect(page.locator('[data-answer]:enabled')).toHaveCount(0);await page.getByRole('button',{name:'Player two, tap when ready'}).click();await expect(page.locator('.rd-score[aria-current]')).toContainText('Player two');
 });
 test('reaction game handles a false start and records five trials',async({page})=>{
  await page.goto('/reaction-five.html');await page.getByRole('button',{name:'Start playing'}).click();await page.locator('#reaction-target').click();await expect(page.getByRole('button',{name:'A little early. Try again.'})).toBeVisible();
