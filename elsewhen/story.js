@@ -81,6 +81,101 @@ addEventListener('popstate', e => {
 });
 const seeCountry = i => { visited[S().countries[i].id] = true; set('visited', visited); };
 const looked = {};
+/* ---------- one life: a person, their papers and what each choice does to them ---------- */
+const J = () => window.JOURNEY;
+const life = () => get('journey', null);
+const who = l => J().people.findIndex(p => p.id === l.id);
+const clamp = v => Math.max(0, Math.min(10, v));
+const made = l => Object.keys(l.choices).length;
+function meters(l, before) {
+  return `<div class="meters">${J().meters.map((m, i) => `<div><small>${m}</small><span><i style="width:${l.m[i] * 10}%"></i></span><b class="${before && l.m[i] !== before[i] ? (l.m[i] > before[i] ? 'up' : 'down') : ''}">${l.m[i]}</b></div>`).join('')}</div>`;
+}
+function passportCard(l) {
+  const p = J().people[who(l)];
+  return `<div class="passport">${img(p.picture, p.name, 'face')}<div><small>${E(p.papers)} · ${E(p.home)}</small><b>${E(p.name)}</b>${meters(l)}</div></div>`;
+}
+function cast() {
+  selected = null; mode = 'their'; setDots([]); fly(30, 25, 2.4);
+  page(`<p class="syear">Before you go</p><h2>Who will you be?</h2><p class="smut">The same world, three sets of papers. Borders treat each of you differently.</p>
+  ${J().people.map((p, i) => `<button class="person" data-s="become" data-v="${i}">${img(p.picture, p.name)}<span><small>${E(p.papers)} · ${E(p.home)}</small><b>${E(p.name)}</b><em>${E(p.bio)}</em></span></button>`).join('')}
+  <button class="slink" data-s="choose">Just look around</button>`, 'quiz');
+}
+function become(i) {
+  const p = J().people[i];
+  set('journey', {id: p.id, m: [...p.start], choices: {}});
+  choose();
+}
+/* what happens to this person in this country */
+function chapterCard(i) {
+  const l = life(), c = S().countries[i], j = l && J().countries[c.id];
+  if (!j) return l ? '' : '<button class="slink" data-s="cast">Travel as someone who lives here</button>';
+  const k = l.choices[c.id], q = j.choice;
+  return `<section class="mine"><p class="syear">At the border</p><p>${E(j.arrive[who(l)])}</p>
+  <h3>Your choice</h3><p class="slead">${E(q[0])}</p>
+  ${k === undefined ? q[1].map((o, n) => `<button class="sopt" data-s="decide" data-v="${i}.${n}">${E(o[0])}</button>`).join('')
+    : `<p class="chose">You chose: <b>${E(q[1][k][0])}</b></p><p>${E(q[1][k][2])}</p>`}
+  <div class="mm">${meters(l)}</div></section>`;
+}
+function decide(i, n) {
+  const l = life(), c = S().countries[i];
+  if (!l || l.choices[c.id] !== undefined) return;
+  const before = [...l.m], o = J().countries[c.id].choice[1][n];
+  l.m = l.m.map((v, k) => clamp(v + o[1][k])); l.choices[c.id] = n; set('journey', l); seeCountry(i);
+  navigator.vibrate?.(25);
+  const el = root.querySelector('.mine');
+  el.querySelectorAll('.sopt').forEach(b => b.remove());
+  el.querySelector('.mm').innerHTML = meters(l, before);
+  el.querySelector('.slead').insertAdjacentHTML('afterend', `<p class="chose">You chose: <b>${E(o[0])}</b></p><p class="after">${E(o[2])}</p>
+    <div class="stamp">STAMPED · ${made(l)} of 10</div>${made(l) >= 5 ? '<button class="swide" data-s="ending">End your journey</button>' : ''}`);
+}
+/* the life you ended up with, in one card */
+function verdict(l) {
+  const [money, freedom, safety, conscience] = l.m;
+  if (conscience >= 8 && safety <= 3) return 'You did what you thought right, and you are being watched for it.';
+  if (conscience >= 8) return 'You can look anyone in the eye, and you got away with it. This time.';
+  if (money >= 8 && conscience <= 4) return 'You are comfortable. Someone else is paying for it.';
+  if (freedom >= 7) return 'You moved the line a little. Others will move it further.';
+  if (safety >= 8) return 'You are safe, and the world is exactly as you found it.';
+  return 'You got through. Most people here say that is enough.';
+}
+function ending() {
+  const l = life(); if (!l) return choose();
+  const p = J().people[who(l)];
+  selected = null; mode = 'their'; setDots([]); fly(30, 25, 2.4);
+  const lines = S().countries.filter(c => l.choices[c.id] !== undefined).map(c => `<li><b>${E(c.name)}</b> ${E(J().countries[c.id].choice[1][l.choices[c.id]][0])}</li>`).join('');
+  page(`<div class="endcard">${img(p.picture, p.name, 'shero')}<small>${E(p.papers)} · ${E(p.home)} · 2026</small><h1>${E(p.name)}</h1><p class="slead">${E(verdict(l))}</p>${meters(l)}</div>
+  <button class="primary swide" data-s="share">Save or share this life</button>
+  <h3>What you did</h3><ul class="did">${lines}</ul>
+  <button class="swide" data-s="again">Live another life</button><button class="swide" data-s="choose">Back to the map</button>`, 'quiz');
+}
+/* draws the card as a picture the player can keep */
+function share() {
+  const l = life(), p = J().people[who(l)];
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
+  const x = c.getContext('2d'), photo = new Image();
+  const wrap = (text, y, size, colour, weight = 400) => {
+    x.font = `${weight} ${size}px Georgia, serif`; x.fillStyle = colour;
+    let line = '';
+    for (const word of text.split(' ')) { if (x.measureText(line + word).width > 960) { x.fillText(line, 60, y); line = ''; y += size * 1.35; } line += word + ' '; }
+    x.fillText(line, 60, y); return y + size * 1.35;
+  };
+  const finish = () => {
+    x.fillStyle = '#0a1830'; x.fillRect(0, photo.width ? 620 : 0, 1080, 1350);
+    let y = wrap(`${p.papers} · ${p.home} · 2026`, 690, 32, '#8fd3ff');
+    y = wrap(p.name, y + 34, 70, '#ffffff', 700);
+    y = wrap(verdict(l), y + 6, 38, '#dbe8f5') + 10;
+    J().meters.forEach((m, i) => { x.font = '30px Georgia, serif'; x.fillStyle = '#a9c3dc'; x.fillText(m, 60, y + i * 64); x.fillStyle = '#ffffff22'; x.fillRect(300, y - 22 + i * 64, 640, 24); x.fillStyle = '#ff5c8a'; x.fillRect(300, y - 22 + i * 64, 64 * l.m[i], 24); x.fillStyle = '#fff'; x.fillText(l.m[i], 970, y + i * 64); });
+    x.font = '30px Georgia, serif'; x.fillStyle = '#ffd9a0'; x.fillText('Elsewhen · Germany wins the Great War · thequizrealm.com/elsewhen', 60, 1305);
+    c.toBlob(async blob => {
+      const file = new File([blob], 'my-elsewhen-life.png', {type: 'image/png'});
+      if (navigator.canShare?.({files: [file]})) { try { await navigator.share({files: [file], title: 'My life in Elsewhen'}); return; } catch (e) { if (e.name === 'AbortError') return; } }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    });
+  };
+  photo.onload = () => { const k = Math.max(1080 / photo.width, 620 / photo.height); x.drawImage(photo, (1080 - photo.width * k) / 2, (620 - photo.height * k) / 2, photo.width * k, photo.height * k); finish(); };
+  photo.onerror = finish; photo.src = media(p.picture);
+}
+
 function page(html, cls = '') {
   const el = root.querySelector('.spage');
   root.dataset.view = cls;
@@ -92,8 +187,8 @@ function opening(i = 0) {
   fly(lat, lon, zoom);
   page(`<div class="scard">${img(pic, title, 'shero')}<p class="syear">${E(year)}</p><h2>${E(title)}</h2><p>${E(text)}</p></div>
   <div class="sbar">${S().opening.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>
-  <div class="srow">${i ? `<button data-s="opening" data-v="${i - 1}">Back</button>` : ''}<button class="primary" data-s="${last ? 'choose' : 'opening'}" data-v="${i + 1}">${last ? 'Choose a country' : 'Continue'}</button></div>
-  ${last ? '' : '<button class="slink" data-s="choose">Skip the opening</button>'}`, 'opening');
+  <div class="srow">${i ? `<button data-s="opening" data-v="${i - 1}">Back</button>` : ''}<button class="primary" data-s="${last ? (life() ? 'choose' : 'cast') : 'opening'}" data-v="${i + 1}">${last ? (life() ? 'Continue your journey' : 'Choose who you are') : 'Continue'}</button></div>
+  ${last ? '' : '<button class="slink" data-s="cast">Skip the opening</button>'}`, 'opening');
   preload([S().opening[i + 1]?.[1]].filter(Boolean));
 }
 function choose() {
@@ -103,7 +198,10 @@ function choose() {
   setDots(S().countries.map((c, i) => ({lat: c.at[0], lon: c.at[1], label: c.name, act: 'country', v: i, done: visited[c.id]})).filter(d => innerWidth >= 600 || !['France', 'Belgium'].includes(d.label)));
   const done = S().countries.filter(c => visited[c.id]).length;
   const all = done === S().countries.length;
-  page(`<h2>${all ? 'Passport full' : 'Where do you want to go?'}</h2>
+  const l = life();
+  page(`${l ? passportCard(l) : '<button class="sfeature" data-s="cast"><b>Live one life here</b><span>Pick a person and see what their papers allow.</span></button>'}
+  ${l && made(l) >= 5 ? `<button class="primary swide" data-s="ending">End your journey (${made(l)} of 10)</button>` : ''}
+  <h2>${all ? 'Passport full' : 'Where do you want to go?'}</h2>
   <div class="stamps" aria-label="${done} of ${S().countries.length} visited">${S().countries.map(c => `<i class="${visited[c.id] ? 'on' : ''}" title="${E(c.name)}">${visited[c.id] ? E(c.name.slice(0, 2).toUpperCase()) : ''}</i>`).join('')}</div>
   <p class="smut">${all ? 'You have seen all ten. Now compare the faiths, or face the Border Pass.' : `${done} of ${S().countries.length} stamped. Read three sectors or finish the questions to earn a stamp.`}</p>
   <div class="sextras"><button class="sfeature" data-s="faith" data-v="their"><b>How faith changed</b><span>Their religious map against ours.</span></button>
@@ -120,6 +218,7 @@ function country(i) {
   page(`<button class="sback" data-s="choose">‹ All countries</button>
   <div class="shead">${img(c.cover, c.name, 'shero')}<div><small>${E(c.ruled)}</small><h1>${E(c.name)}</h1></div></div>
   <p class="slead">${E(c.lead)}</p>
+  ${chapterCard(i)}
   <div class="sstats">${c.stats.map(s => `<div><b>${E(s[1])}</b><small>${E(s[0])}</small></div>`).join('')}</div>
   <h3>Choose what to look at</h3>
   <div class="sgrid">${c.sectors.map((s, k) => `<button class="stile" data-s="sector" data-v="${i}.${k}">${img(s[1], s[2])}<span>${icon(s[0])}<b>${E(s[0])}</b><small>${E(s[2])}</small></span></button>`).join('')}</div>
@@ -191,6 +290,12 @@ function onClick(e) {
   if (a === 'quiz' && !v[1]) remember(a, b.dataset.v);
   if (a === 'restart') return opening(0);
   if (a === 'sound') { document.getElementById('soundBtn').click(); b.textContent = document.getElementById('soundBtn').textContent; return; }
+  if (a === 'cast') return cast();
+  if (a === 'become') return become(v[0]);
+  if (a === 'decide') return decide(v[0], v[1]);
+  if (a === 'ending') return ending();
+  if (a === 'share') return share();
+  if (a === 'again') { set('journey', null); set('visited', {}); visited = {}; return cast(); }
   if (a === 'compare') { ours = !ours; return redraw(); }
   if (a === 'opening') return opening(v[0]);
   if (a === 'choose') return choose();
