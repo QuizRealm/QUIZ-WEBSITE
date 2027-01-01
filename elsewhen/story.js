@@ -97,10 +97,10 @@ addEventListener('popstate', e => {
 const seeCountry = i => { visited[S().countries[i].id] = true; set(key('visited'), visited); };
 const note_ = (k, id, v) => { const m = get(key(k), {}); m[id] = v; set(key(k), m); };
 /* ---------- one life: a person, their papers and what each choice does to them ---------- */
-const J = () => main() ? window.JOURNEY : null;
+const J = () => main() ? window.JOURNEY : window.JOURNEYS?.[world.id];
 const life = () => {
   if (!J()) return null;
-  const l = get('journey', null);
+  const l = get(key('journey'), null);
   return l && J().people.some(p => p.id === l.id) && Array.isArray(l.m) && l.m.length === 4 && l.m.every(Number.isFinite) && l.choices && typeof l.choices === 'object' ? l : null;
 };
 const route = l => J().routes[l.id];
@@ -127,7 +127,7 @@ function cast() {
 }
 function become(i) {
   const p = J().people[i];
-  set('journey', {id: p.id, m: [...p.start], choices: {}});
+  set(key('journey'), {id: p.id, m: [...p.start], choices: {}});
   choose();
 }
 /* what happens to this person in this country */
@@ -156,7 +156,7 @@ function decide(i, n) {
   const before = [...l.m], q = Q(J().countries[c.id], l), o = q[1][n];
   l.m = l.m.map((v, k) => clamp(v + o[1][k])); l.choices[c.id] = n; (l.order ||= []).push(c.id);
   if (l.m[2] === 0) l.over = 'taken';
-  set('journey', l); seeCountry(i);
+  set(key('journey'), l); seeCountry(i);
   navigator.vibrate?.(l.over ? [80, 60, 80] : 25);
   const el = root.querySelector('.mine');
   el.querySelectorAll('.sopt').forEach(b => b.remove());
@@ -177,7 +177,7 @@ function verdict(l) {
 }
 function ending() {
   const l = life(); if (!l) return choose();
-  if (!l.done && (l.over || nextStop(l) === null)) { l.done = true; set('journey', l); }
+  if (!l.done && (l.over || nextStop(l) === null)) { l.done = true; set(key('journey'), l); }
   const p = J().people[who(l)];
   selected = null; mode = 'their'; setDots([]); fly(30, 25, 2.4);
   const lived = (l.order || Object.keys(l.choices)).map(id => S().countries.find(c => c.id === id)).filter(Boolean);
@@ -186,7 +186,7 @@ function ending() {
   <button class="primary swide" data-s="share">Save or share this life</button>
   <h3>What you did, in order</h3><ol class="did">${lines}</ol>
   ${moment(l, lived)}
-  ${get('past', []).length ? `<h3>Earlier lives</h3><ul class="did">${get('past', []).map(x => `<li><b>${E(x.name)}</b> ${E(x.line)}</li>`).join('')}</ul>` : ''}
+  ${get(key('past'), []).length ? `<h3>Earlier lives</h3><ul class="did">${get(key('past'), []).map(x => `<li><b>${E(x.name)}</b> ${E(x.line)}</li>`).join('')}</ul>` : ''}
   <h3>Lives you have not lived</h3>${J().people.filter(x => x.id !== l.id).map(x => `<div class="person">${img(x.picture, x.name)}<span><small>${E(x.papers)}</small><b>${E(x.name)}</b><em>${E(x.bio)}</em></span></div>`).join('')}
   <button class="swide" data-s="again">Live another life</button><button class="swide" data-s="choose">Back to the map</button>`, 'quiz');
 }
@@ -215,7 +215,7 @@ function share() {
     y = wrap(p.name, y + 34, 70, '#ffffff', 700);
     y = wrap(verdict(l), y + 6, 38, '#dbe8f5') + 10;
     J().meters.forEach((m, i) => { x.font = '30px "Hanken Grotesk", Georgia, serif'; x.fillStyle = '#a9c3dc'; x.fillText(m, 60, y + i * 64); x.fillStyle = '#ffffff22'; x.fillRect(300, y - 22 + i * 64, 640, 24); x.fillStyle = '#ff5c8a'; x.fillRect(300, y - 22 + i * 64, 64 * l.m[i], 24); x.fillStyle = '#fff'; x.fillText(l.m[i], 970, y + i * 64); });
-    x.font = '30px "Hanken Grotesk", Georgia, serif'; x.fillStyle = '#ffd9a0'; x.fillText('Elsewhen · Germany wins the Great War · thequizrealm.com/elsewhen', 60, 1305);
+    x.font = '30px "Hanken Grotesk", Georgia, serif'; x.fillStyle = '#ffd9a0'; x.fillText(`Elsewhen · ${world.title} · thequizrealm.com/elsewhen`, 60, 1305);
     c.toBlob(async blob => {
       const file = new File([blob], 'my-elsewhen-life.png', {type: 'image/png'});
       if (navigator.canShare?.({files: [file]})) { try { await navigator.share({files: [file], title: 'My life in Elsewhen'}); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -357,7 +357,7 @@ function onClick(e) {
   if (a === 'decide') return decide(v[0], v[1]);
   if (a === 'ending') return ending();
   if (a === 'share') return share();
-  if (a === 'again') { const l = life(); if (l) set('past', [{name: J().people[who(l)].name, line: verdict(l)}, ...get('past', [])].slice(0, 10)); set('journey', null); return cast(); }
+  if (a === 'again') { const l = life(); if (l) set(key('past'), [{name: J().people[who(l)].name, line: verdict(l)}, ...get(key('past'), [])].slice(0, 10)); set(key('journey'), null); return cast(); }
   if (a === 'compare') { ours = !ours; return redraw(); }
   if (a === 'opening') return opening(v[0]);
   if (a === 'choose') return choose();
@@ -400,7 +400,7 @@ function open(w, h) {
   open.ro = new ResizeObserver(() => { const s = scaleFor(1); if (across && s) cam.k *= s / across; across = s; redraw(); });
   open.ro.observe(cv);
   trail = 'choose|'; history.pushState({elsewhen: ['choose', '']}, '');
-  Object.keys(visited || {}).length || life() || get('pass', {}).began ? choose() : opening(0);
+  Object.keys(visited || {}).length || life() || main() && get('pass', {}).began ? choose() : opening(0);
 }
 function close() {
   if (!root) return;
