@@ -3,7 +3,7 @@
   'use strict';
   const KEY='qr_consent_v1';
   // Cookieless page counts (Cloudflare Web Analytics). Paste the public site token to switch it on.
-  const COUNTER_TOKEN='';
+  const COUNTER_TOKEN='2a745e04a5c643308cd01a23920e45e8';
   window.dataLayer=window.dataLayer||[];
   window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};
   const denied={ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'};
@@ -24,7 +24,7 @@
     // while allowing analytics, local content and the multiplayer service.
     const policy=document.createElement('meta');
     policy.httpEquiv='Content-Security-Policy';
-    policy.content="connect-src 'self' data: blob: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.googleapis.com https://*.gstatic.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://cdn.jsdelivr.net https://api.dicebear.com https://api.qrserver.com https://cloudflareinsights.com; img-src 'self' data: blob: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.googleusercontent.com https://*.gstatic.com https://*.googleapis.com https://api.qrserver.com https://api.dicebear.com https://www.transparenttextures.com https://i.pinimg.com https://static1.srcdn.com https://preview.redd.it https://media.giphy.com https://images.unsplash.com https://upload.wikimedia.org https://cdn.jsdelivr.net";
+    policy.content="connect-src 'self' data: blob: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.googleapis.com https://*.gstatic.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://cdn.jsdelivr.net https://api.dicebear.com https://api.qrserver.com https://cloudflareinsights.com; img-src 'self' data: blob: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.googleusercontent.com https://*.gstatic.com https://*.googleapis.com https://api.qrserver.com https://api.dicebear.com https://www.transparenttextures.com https://images.unsplash.com https://upload.wikimedia.org https://cdn.jsdelivr.net";
     document.head.append(policy);
     // Discard events queued before consent, then establish consent before GTM.
     window.dataLayer.length=0;

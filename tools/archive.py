@@ -34,9 +34,6 @@ def archive(stem,text,view):
         text=re.sub(r'While our games are heavily optimized[^<]+<strong>Network Link</strong>.*?</a>\.',
                     'To play remotely, open the <a href="/group-hub.html">group hub</a> and host a trivia room. Share the four-letter code with your players. For two players sharing a screen, <a href="/duel.html">start a duel</a>.',text,flags=re.S)
         text=text.replace('Access The Multiplayer Hub','Host or join a room').replace('Open Multiplayer Hub','Host or join a room')
-    if stem=='100-bollywood-trivia-questions':
-        text=re.sub(r'\b100 (?=(?:Essential|essential|Bollywood|questions))','16 ',text)
-        text=text.replace('four distinct eras and difficulty tiers','three rounds').replace('Play The Visual Engine','Play the Bollywood game')
         numbers=count(1)
         text=re.sub(r'(<span class="q-num">)\d+',lambda m:m[1]+f'{next(numbers):02}',text)
     text=re.sub(r'(<body\b[^>]*?) data-archive="[^"]+" data-paper="[^"]+"',r'\1',text,1,flags=re.I)

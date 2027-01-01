@@ -1,15 +1,17 @@
 const {test,expect}=require('@playwright/test');
 test('real quiz on a simulated production host respects opt-in and withdrawal',async({page,request})=>{
- const tags=[];
+ const tags=[],counts=[];
  await page.route('**/*',async r=>{
   const u=new URL(r.request().url());
-  if(u.hostname==='thequizrealm.com')return r.fulfill({response:await request.get(u.pathname+u.search)});
+  if(u.hostname==='thequizrealm.com')try{return await r.fulfill({response:await request.get(u.pathname+u.search)});}catch(error){if(/disposed|closed|handled/.test(error.message))return;throw error;}
   if(u.hostname==='www.googletagmanager.com')tags.push(u.pathname+u.search);
+  if(u.hostname==='static.cloudflareinsights.com')counts.push(u.pathname);
   return r.fulfill({status:200,contentType:'text/javascript',body:''});
  });
  const open=f=>page.goto('https://thequizrealm.com/'+f);
  await open('');
  expect(tags).toEqual([]);
+ await expect.poll(()=>counts).toEqual(['/beacon.min.js']);
  await page.locator('[data-choice=no]').click();
  await open('quiz.html?category=science');
  expect(tags).toEqual([]);

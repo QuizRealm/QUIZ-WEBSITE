@@ -10,8 +10,8 @@ test('rematch keeps player settings, resets the board and awards only completed 
   await expect(page.locator('#duel-topic')).toHaveValue('science');
   await page.locator('#duel-p1').fill('Alex & Sam');
   await page.locator('#duel-p2').fill('Jordan');
-  await expect(page.locator('#duel-settings button')).toBeInViewport({ratio:1});
-  await page.locator('#duel-settings button').click();
+  await expect(page.locator('#duel-settings [type=submit]')).toBeInViewport({ratio:1});
+  await page.locator('#duel-settings [type=submit]').click();
   for(let i=0;i<10;i++){
     await expect(page.locator('.rd-score[aria-current]')).toContainText(i%2?'Jordan':'Alex & Sam');
     await page.locator('#duel-ready').click();
@@ -19,11 +19,28 @@ test('rematch keeps player settings, resets the board and awards only completed 
     await page.locator('#duel-next').click();
   }
   await expect(page.locator('.rd-hub')).toHaveAttribute('href','/duel-games.html');
+  await expect(page.locator('#duel-again')).toBeInViewport({ratio:1});
+  await expect(page.locator('.rd-nextgame')).toHaveAttribute('href','/tic-tac-toe-trivia.html');
+  await page.evaluate(()=>{navigator.share=async data=>{window.shared=data;};});
+  await page.locator('#duel-share').click();
+  await expect(page.locator('#duel-shared')).toHaveText('Shared.');
+  expect(await page.evaluate(()=>shared.url)).toBe('https://thequizrealm.com/duel.html?category=science');
+  await page.waitForTimeout(1000);
+  await expect(page.locator('#qr-share')).toHaveCount(0);
   await page.locator('#duel-again').click();
   await expect(page.locator('.rd-score strong')).toHaveText(['0 / 5','0 / 5']);
   await expect(page.locator('.rd-score[aria-current]')).toContainText('Alex & Sam');
   expect(await page.evaluate(()=>GameEngine.state.stats.games)).toBe(1);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+test('topic buttons pick the duel topic and the full list stays available',async({page})=>{
+  await page.goto('/duel.html');
+  await expect(page.locator('.rd-topic')).toBeHidden();
+  await page.getByRole('button',{name:'Food',exact:true}).click();
+  await expect(page.locator('#duel-topic')).toHaveValue('food');
+  await page.getByRole('button',{name:'More',exact:true}).click();
+  await expect(page.locator('#duel-topic')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Food',exact:true})).toHaveAttribute('aria-pressed','false');
 });
 test('solo progress marks each answer and offers the same topic in a duel',async({page})=>{
   await page.goto('/quiz.html?category=science');

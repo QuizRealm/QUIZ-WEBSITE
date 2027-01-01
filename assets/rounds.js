@@ -44,10 +44,12 @@
       const bank=id==='mixed'?Object.keys(config).filter(k=>config[k].mixed).flatMap(k=>banks[k][difficulty]):banks[id];
       return round(bank,{difficulty,random,count:config[id]?.lengths?.[difficulty]||10});
     }
+    const order=['General knowledge','Geography','History','Science','Wordplay','Technology','Sports','Movies','TV'];
+    const rank=t=>{const i=order.indexOf(t.section);return i<0?order.length:i;};
     function fill(select,requested){
       select.replaceChildren(new Option('Mixed knowledge','mixed'));
       const bySection=new Map();
-      for(const t of Object.values(config).sort((a,b)=>a.label.localeCompare(b.label))) {
+      for(const t of Object.values(config).sort((a,b)=>rank(a)-rank(b)||a.label.localeCompare(b.label))) {
         if(!bySection.has(t.section)){
           const group=document.createElement('optgroup');group.label=t.section;
           select.append(group);bySection.set(t.section,group);

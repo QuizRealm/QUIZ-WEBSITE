@@ -7,17 +7,24 @@ test.beforeEach(async({page})=>{
   await page.locator('[data-choice=no]').click();
 });
 test('header routes to trivia, arcade and focused library search',async({page})=>{
-  const tabs=page.locator('.qr-tabs');
-  await tabs.getByText('Trivia').click();
+  // Phones keep these links in the menu so that the header fits in one row.
+  const phone=page.viewportSize().width<=760;
+  const tab=async name=>{
+    if(!phone)return page.locator('.qr-tabs').getByText(name).click();
+    await expect(page.locator('.qr-tabs')).toBeHidden();
+    await page.getByRole('button',{name:'Menu',exact:true}).click();
+    await page.locator('.qr-menu-main').getByText(name,{exact:true}).click();
+  };
+  await tab('Trivia');
   await expect(page.locator('[data-filter=trivia]')).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('#library-grid article:visible:not([data-kind=trivia])')).toHaveCount(0);
-  await tabs.getByText('Arcade').click();
+  await tab('Arcade');
   await expect(page).toHaveURL(/arcade\.html$/);
   await page.locator('.qr-search-link').click();
   await expect(page.locator('#game-search')).toBeFocused();
   await page.keyboard.type('Word Ladder');
   await expect(page.getByRole('heading',{name:'Word Ladder',exact:true})).toBeVisible();
-  await tabs.getByText('Hubs').click();
+  await tab('Hubs');
   await expect(page.locator('#collections')).toBeInViewport();
 });
 test('all featured cards lead to illustrated hubs with working games and related collections',async({page})=>{
@@ -34,13 +41,13 @@ test('all featured cards lead to illustrated hubs with working games and related
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width+1);
   }
 });
-test('the feature starts a geography quiz',async({page})=>{
+test('the main button opens the two-player duel',async({page})=>{
   await page.locator('.scene:visible .start').click();
-  await expect(page).toHaveURL(/quiz\.html\?category=geography/);
-  await expect(page.locator('.r-question')).toBeVisible();
+  await expect(page).toHaveURL(/duel\.html$/);
+  await expect(page.locator('#duel-settings')).toBeVisible();
 });
-test('Arcade, Trivia and Duels each promote four different games and their full collection',async({page})=>{
-  for(const [id,title,href] of [['arcade','Arcade','/arcade.html'],['trivia','Trivia','/categories.html?filter=trivia'],['duels','Duels','/duel-games.html']]){
+test('two-player and solo shelves each promote four different games and their full collection',async({page})=>{
+  for(const [id,title,href] of [['duels','Games for two','/duel-games.html'],['solo','Play on your own','/categories.html?filter=trivia']]){
     const section=page.locator('#'+id);
     await expect(section.getByRole('heading',{name:title,exact:true})).toBeVisible();
     await expect(section.locator('.row-title a')).toHaveAttribute('href',href);

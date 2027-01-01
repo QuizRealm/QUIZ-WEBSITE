@@ -49,6 +49,7 @@
   function updateHeader() {
     if (!root.document) return;
     const s=snapshot();
+    root.document.documentElement?.classList.toggle('qr-new-player',!s.stats.games);
     Object.entries({headerLevel:s.level,headerXP:s.xp,headerCoins:s.coins}).forEach(([id,value])=>{const el=root.document.getElementById(id);if(el)el.textContent=value.toLocaleString();});
   }
   function playedToday() {
@@ -77,10 +78,31 @@
     if(extra.daily && !state.dailyDates.includes(dailyKey()))state.dailyDates.push(dailyKey());
     save();
     engine.trackEvent('game_complete',{game_name:String(game||'Game').slice(0,100),game_mode:extra.daily?'daily':'standard',...(valid?{game_score:finite(score),game_total:finite(total)}:{})});
+    offerShare(String(game||'a game'));
     return true;
   }
   let attempt=null;
+  // Opens the phone's own share menu, or copies the text where there is none.
+  async function share(text,url){
+    engine.trackEvent('share',{game_name:String(root.document?.title||'').split('|')[0].trim().slice(0,100)});
+    const nav=root.navigator;
+    if(nav?.share){try{await nav.share({title:'TheQuizRealm',text,url});return 'Shared.';}catch(error){if(error?.name==='AbortError')return '';}}
+    try{await nav.clipboard.writeText(text+' '+url);return 'Copied. Paste it to a friend.';}catch{return text+' '+url;}
+  }
+  // Older games have no share button on their result screen, so offer one here.
+  function offerShare(game){
+    const doc=root.document;if(!doc?.body||!root.location)return;
+    root.setTimeout(()=>{
+      if(doc.querySelector('[data-share]')||doc.getElementById('qr-share'))return;
+      const el=doc.createElement('aside');el.id='qr-share';el.className='qr-share';el.setAttribute('aria-label','Share this game');
+      el.innerHTML='<p role="status">Good game! Who should play next?</p><button type="button" class="qr-share-go">Share</button><button type="button" class="qr-share-close" aria-label="Close">×</button>';
+      el.querySelector('.qr-share-go').onclick=async()=>{const note=await share('I just played '+game+' on TheQuizRealm. Your turn:',root.location.origin+root.location.pathname);if(note)el.querySelector('p').textContent=note;};
+      el.querySelector('.qr-share-close').onclick=()=>el.remove();
+      doc.body.append(el);
+    },900);
+  }
   function beginRound(name){
+    root.document?.getElementById?.('qr-share')?.remove();
     attempt={name,id:Date.now()+'-'+Math.random().toString(36).slice(2),done:false};
     engine.trackEvent('game_start',{game_name:name,game_type:'game'});
   }
@@ -90,7 +112,7 @@
     return record(name,score,total,{scored:total>0,attemptId:attempt.id});
   }
   const engine={
-    beginRound,finishRound,
+    beginRound,finishRound,share,
     version:3,init:updateHeader,getUserSnapshot:snapshot,dayKey,dailyKey,badges,
     get state(){return snapshot();},
     addXP(amount){const xp=finite(amount,10000);if(!xp)return;state.xp+=xp;pendingXP+=xp;save();},

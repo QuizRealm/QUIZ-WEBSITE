@@ -9,7 +9,7 @@ add('apology-test delusion-test ick-test seduction-test vibe-check-test AVATAR_T
 add('chemistry-sparks green-flag-duel midnight-dilemmas pillow-talk-test sensual-secrets',
     'Enter both names. Read whose turn it is and pass the phone before choosing. Keep each choice private until the game compares your answers.')
 add('arcadereal','Read the stat above the first player. Decide whether the second player’s number is higher or lower. Keep your streak going.')
-add('orbital-game','Compare the two places using the statistic shown. Pick the one you think ranks higher and check the figures after your guess.')
+add('orbital-game','Look at the unlabelled map and pick what it shows from four choices. Play eight maps, with no timer.')
 add('bollywood-frame-guesser pakistani-drama-guesser','Read the deliberately silly plot summary. Pick the title it describes, then check the reveal before moving on.')
 add('british-comedy-quote-guesser quiz-xmas-quotes','Read the line, then pick where you think it comes from. Look for details that give away the speaker or scene.')
 add('british-slang-word-ladder hinglish-word-ladder urdu-slang-word-ladder','Read the situation and work out which local expression fits. Use the choices or letters below the clue to give your answer.')

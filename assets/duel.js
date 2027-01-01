@@ -5,16 +5,28 @@
 
   let topic=new URLSearchParams(location.search).get('category'),results=[[],[]];
   const hub='<a class="rd-hub" href="/duel-games.html">Explore all two-player games →</a>';
+  const picks=[['mixed','Mixed'],['geography','Geography'],['food','Food'],['history','History'],['science','Science']];
   function setup(){
     root.innerHTML=`<form class="r-game-card" id="duel-settings">
       <h2>Choose your players</h2>
       <div class="rd-players">${names.map((name,i)=>`<label class="rd-seat" for="duel-p${i+1}"><span><b aria-hidden="true">${i+1}</b>Player ${i?'two':'one'}</span><input class="r-search" id="duel-p${i+1}" maxlength="20" value="${esc(name)}" autocomplete="off"></label>`).join('')}</div>
-      <label class="rd-topic" for="duel-topic">Topic<select class="r-select" id="duel-topic"></select></label>
+      <fieldset class="rd-picks"><legend>Pick a topic</legend>${picks.map(([id,name])=>`<button type="button" data-topic="${id}" aria-pressed="false">${name}</button>`).join('')}<button type="button" data-more aria-pressed="false">More</button></fieldset>
+      <label class="rd-topic" for="duel-topic" hidden>All topics<select class="r-select" id="duel-topic"></select></label>
       <label class="rd-timer"><input type="checkbox" id="duel-timed" ${timed?'checked':''}>15 seconds per question</label>
       <div role="alert" id="duel-error"></div>
       <button class="r-button" type="submit">Start the duel <span aria-hidden="true">→</span></button>
       ${hub}</form>`;
     window.RealmRounds.fill(root.querySelector('#duel-topic'),topic);
+    const select=root.querySelector('#duel-topic'),all=root.querySelector('.rd-topic'),more=root.querySelector('[data-more]');
+    const sync=open=>{
+      const listed=picks.some(([id])=>id===select.value);
+      if(open!==undefined)all.hidden=!open;else if(!listed)all.hidden=false;
+      root.querySelectorAll('[data-topic]').forEach(b=>b.setAttribute('aria-pressed',String(all.hidden&&b.dataset.topic===select.value)));
+      more.setAttribute('aria-pressed',String(!all.hidden));
+    };
+    root.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{select.value=b.dataset.topic;sync(false);});
+    more.onclick=()=>{sync(true);select.focus();};
+    sync();
     root.querySelectorAll('input.r-search').forEach(input=>input.onfocus=()=>input.select());
     root.querySelector('form').onsubmit=e=>{
       e.preventDefault();
@@ -59,7 +71,26 @@
     if(timed){const until=performance.now()+15000;clock=setInterval(()=>{const el=root.querySelector('#duel-clock');if(el)el.textContent=Math.max(0,Math.ceil((until-performance.now())/1000))+' seconds';},200);timer=setTimeout(()=>answer(-1),15000);}
   }
   function answer(choice){if(locked)return;locked=true;clear();const q=questions[turn],correct=choice===q.correctIndex;results[turn%2].push(correct?'✓':'×');if(correct)scores[turn%2]++;root.querySelectorAll('[data-answer]').forEach((b,i)=>{b.disabled=true;if(i===q.correctIndex){b.classList.add('correct');b.querySelector('small').textContent='✓';}else if(i===choice){b.classList.add('wrong');b.querySelector('small').textContent='×';}});const feedback=root.querySelector('#duel-feedback');feedback.className='r-feedback';feedback.innerHTML=`<p><strong>${correct?'One point!':choice<0?'Time’s up.':'No point this time.'}</strong> The answer is ${esc(q.options[q.correctIndex])}.</p><div class="r-actions"><button class="r-button" id="duel-next">${turn===questions.length-1?'See the result':'Pass the device'} ↗</button></div>`;feedback.querySelector('button').onclick=e=>{if(!e.currentTarget.isConnected)return;turn++;handoff();};feedback.querySelector('button').focus();}
-  function finish(){clear();window.GameEngine?.completeGame('Same-Device Duel',scores[0]+scores[1],questions.length,{attemptId,scored:false});const title=scores[0]===scores[1]?'A well-matched draw.':esc(names[scores[0]>scores[1]?0:1])+' takes the round.';root.innerHTML=`<section class="r-game-card r-result-card"><span class="r-eyebrow" style="justify-content:center">Good game</span><h2>${title}</h2><div class="r-stat-grid" style="grid-template-columns:1fr 1fr"><div class="r-stat"><strong>${scores[0]}</strong><span>${esc(names[0])}</span></div><div class="r-stat"><strong>${scores[1]}</strong><span>${esc(names[1])}</span></div></div><p>Five questions each. Ready for another match?</p><div class="r-actions" style="justify-content:center"><button class="r-button" id="duel-again">Play again</button><button class="r-button secondary" id="duel-change">Change settings</button></div>${hub}</section>`;
+  function finish(){
+    clear();
+    window.GameEngine?.completeGame('Same-Device Duel',scores[0]+scores[1],questions.length,{attemptId,scored:false});
+    const draw=scores[0]===scores[1],winner=scores[0]>scores[1]?0:1;
+    const label=topic&&topic!=='mixed'&&typeof CATEGORY_CONFIG!=='undefined'&&CATEGORY_CONFIG[topic]?.label||'Mixed trivia';
+    const row=i=>results[i].map(x=>`<i class="${x==='✓'?'hit':'miss'}">${x}</i>`).join('');
+    root.innerHTML=`<section class="r-game-card r-result-card rd-final">
+      <span class="r-eyebrow">${esc(label)} duel</span>
+      <h2 tabindex="-1">${draw?'A well-matched draw.':esc(names[winner])+' wins!'}</h2>
+      <div class="r-stat-grid rd-versus">${names.map((name,i)=>`<div class="r-stat rd-seat"><strong>${scores[i]}</strong><span>${esc(name)}</span><div class="rd-dots" aria-hidden="true">${row(i)}</div></div>`).join('')}</div>
+      <div class="rd-again"><button class="r-button" id="duel-again">Rematch</button><button class="r-button secondary" id="duel-share" data-share>Share result</button></div>
+      <p id="duel-shared" role="status"></p>
+      <button class="rd-change" id="duel-change">Change players or topic</button>
+      <a class="rd-nextgame" href="/tic-tac-toe-trivia.html"><span class="rd-nextart" aria-hidden="true">XO</span><span><small>Next game for two</small><strong>Tic-Tac-Toe Trivia</strong>Answer to claim a square</span></a>
+      ${hub}</section>`;
+    root.querySelector('#duel-share').onclick=async()=>{
+      const squares=i=>results[i].map(x=>x==='✓'?'🟩':'🟥').join('');
+      const text=`${draw?`${names[0]} and ${names[1]} drew ${scores[0]} to ${scores[1]}`:`${names[winner]} beat ${names[1-winner]} ${scores[winner]} to ${scores[1-winner]}`} in a ${label} duel.\n${squares(0)}\n${squares(1)}\nPlay someone:`;
+      root.querySelector('#duel-shared').textContent=await window.GameEngine?.share(text,'https://thequizrealm.com/duel.html'+(topic&&topic!=='mixed'?'?category='+encodeURIComponent(topic):''))||'';
+    };
     root.querySelector('#duel-again').onclick=begin;
     root.querySelector('#duel-change').onclick=()=>{setup();root.querySelector('#duel-topic').focus();};
     root.querySelector('#duel-again').focus();
