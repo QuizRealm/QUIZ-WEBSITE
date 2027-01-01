@@ -11,6 +11,7 @@ from datetime import date
 import json, re, shutil, time
 from homepage import build_home
 from extra_games import build_extra
+from arcade_five import build_arcade_five
 from duel_hub import build_duel_hub
 from night import game_card, finish, scrub, host_options, DATE_PAGES
 from rapid_page import build_rapid
@@ -159,6 +160,8 @@ def build_hubs():
         ('categories.html','Choose your game','Tap Play now to start. For trivia, choose Options to set the difficulty or play with friends.',library,'all'),
         ('arcade.html','Arcade games & puzzles','Choose a word game, solve a puzzle or try a quick challenge. Tap Play now to begin.',[g for g in library if g['kind'] in ['words','logic','arcade']],'all'),
         ('identity-lab.html','Personality quizzes','Choose the answer that feels most like you. These quizzes are for fun and conversation only.',[g for g in library if g['kind']=='personality'],'all')]:
+        if filename=='arcade.html':
+            items.sort(key=lambda game: not game.get('arcade_launch'))
         filters='<div class="r-filters" aria-label="Filter games"><button class="r-filter" data-filter="all" aria-pressed="true">All games</button>'+''.join(f'<button class="r-filter" data-filter="{k}" aria-pressed="false">{v}</button>' for k,v in KINDS.items() if any(g['kind']==k or (k=='date' and Path(g['url']).stem in DATE_PAGES) for g in items))+'</div>'
         filters=filters.replace('</div>','<button class="r-filter" data-filter="saved" aria-pressed="false">Favorites</button></div>')
         body=head('The game library',title,intro)+f'<div class="r-toolbar"><label class="r-hidden" for="game-search">Search games</label><input class="r-search" id="game-search" type="search" placeholder="Search games…" aria-label="Search games"><label class="r-hidden" for="game-sort">Sort games</label><select class="r-select" id="game-sort" aria-label="Sort games"><option value="featured">Picks</option><option value="az">A–Z</option></select></div>{filters}<p class="r-count" id="library-count" aria-live="polite">{len(items)} games to explore</p><div class="r-grid" id="library-grid">'+''.join(card(g,i) for i,g in enumerate(items))+'</div><div class="r-empty" id="library-empty" hidden><h2>No games found.</h2><p>Try a shorter search or choose another category.</p></div><section class="r-note r-section"><h2>A few ways to play</h2><p>Choose trivia for a ten-question round, words for clues and vocabulary, or logic for patterns and deduction. The Daily Ten gives everyone the same set for the day. Games with friends include both same-device play and a hosted room.</p><p>Every game is free to open. Individual game pages explain their controls and rules. For a complete list of topic collections and articles, visit the <a class="r-text-link" href="/directory.html">site directory</a>.</p></section>'
@@ -352,6 +355,8 @@ def normalize_archive():
     game_notes=json.loads((ROOT/'site/game-notes.json').read_text(encoding='utf-8'))
     for p in sorted(ROOT.rglob('*.html')):
         name=p.relative_to(ROOT).as_posix()
+        # Elsewhen owns its app shell, scripts and directory canonical.
+        if name.startswith('elsewhen/'):continue
         if any(x in p.parts for x in ['.git','node_modules','.cache','test-results','playwright-report']) or name in GENERATED or name in ALIASES:continue
         text=scrub(p.read_text(encoding='utf-8-sig',errors='replace'));parser=Spans(text);parser.feed(text);edits=[];loaded=set()
         for tag,a,s,e,oe,ce in parser.spans:
@@ -509,6 +514,7 @@ def main():
     daily=json.loads((ROOT/'site/daily-bank.json').read_text(encoding='utf-8'))
     write('assets/daily-bank.js','/* Curated Daily Ten questions and answer explanations. */\nconst DAILY_BANK = '+json.dumps([{'question':q,'options':a,'correctIndex':0,'explanation':e} for q,a,e in daily],ensure_ascii=False,separators=(',',':'))+';')
     write('assets/nexus/puzzles.json',(ROOT/'site/nexus-puzzles.json').read_text(encoding='utf-8'))
+    build_arcade_five(CATALOG, page, card)
     build_extra(CATALOG, page, card)
     build_duel_hub(page,card,CATALOG)
     build_hubs();build_profiles();build_reflections();build_social();build_editorial();build_collections()
