@@ -11,9 +11,25 @@
 
   let topic=new URLSearchParams(location.search).get('category'),results=[[],[]];
   const hub='<a class="rd-hub" href="/duel-games.html">Explore all two-player games →</a>';
-  const picks=[['mixed','Mixed'],['geography','Geography'],['food','Food'],['history','History'],['science','Science']];
+  const picks=[['mixed','Mixed'],['movies','Films'],['sport','Sport'],['music','Music'],['bollywood','Bollywood'],['romance','Love'],['geography','Geography'],['history','History'],['science','Science'],['food','Food']];
+  /* A challenge link names five questions, so a friend far away can play the same ones. */
+  let solo=null;
+  const hash=s=>{let h=5381;for(const c of s)h=(h*33+c.codePointAt(0))>>>0;return h.toString(36);};
+  const levelWord=()=>level==='easy'?'':levels.find(([id])=>id===level)[1].toLowerCase()+' ';
+  const topicName=()=>topic&&topic!=='mixed'&&CATEGORY_CONFIG[window.RealmRounds.resolve(topic)]?.label||'Mixed trivia';
+  function pool(){
+    const id=window.RealmRounds.resolve(topic);if(!id)return [];
+    const ids=id==='mixed'?Object.keys(CATEGORY_CONFIG).filter(k=>CATEGORY_CONFIG[k].mixed):[id];
+    return ids.flatMap(k=>QUESTION_BANKS[k]?.[level]||[]);
+  }
+  async function sendChallenge(list,score,who_,status){
+    const query=new URLSearchParams();if(topic&&topic!=='mixed')query.set('category',topic);if(level!=='easy')query.set('level',level);
+    query.set('c',list.map(q=>hash(q.question)).join('.'));query.set('beat',score);
+    window.GameEngine?.trackEvent('challenge_sent',{game_name:'Same-Device Duel',category_id:topic||'mixed'});
+    status.textContent=await window.GameEngine?.share(`${who_} scored ${score} out of 5 on a ${levelWord()}${topicName()} trivia duel. Same five questions: can you beat it?`,'https://thequizrealm.com/duel.html?'+query)||'';
+  }
   function setup(){
-    focusMode(false);
+    focusMode(false);solo=null;
     root.innerHTML=`<form class="r-game-card" id="duel-settings">
       <h2>Choose your players</h2>
       <div class="rd-players">${names.map((name,i)=>`<label class="rd-seat" for="duel-p${i+1}"><span><b aria-hidden="true">${i+1}</b>Player ${i?'two':'one'}</span><input class="r-search" id="duel-p${i+1}" maxlength="20" value="${esc(name)}" autocomplete="off"></label>`).join('')}</div>
@@ -23,6 +39,7 @@
       <label class="rd-timer"><input type="checkbox" id="duel-timed" ${timed?'checked':''}>15 seconds per question</label>
       <div role="alert" id="duel-error"></div>
       <button class="r-button" type="submit">Start the duel <span aria-hidden="true">→</span></button>
+      <button class="r-button secondary" type="button" id="duel-solo">Playing alone? Challenge a friend</button>
       ${hub}</form>`;
     window.RealmRounds.fill(root.querySelector('#duel-topic'),topic);
     const select=root.querySelector('#duel-topic'),all=root.querySelector('.rd-topic'),more=root.querySelector('[data-more]');
@@ -36,6 +53,12 @@
     more.onclick=()=>{sync(true);select.focus();};
     sync();
     root.querySelectorAll('input.r-search').forEach(input=>input.onfocus=()=>input.select());
+    root.querySelector('#duel-solo').onclick=()=>{
+      level=root.querySelector('[name=duel-level]:checked').value;timed=root.querySelector('#duel-timed').checked;topic=root.querySelector('#duel-topic').value;
+      const list=draw(5);
+      if(list.length<5){root.querySelector('#duel-error').textContent='Choose another topic for a full round.';return;}
+      soloStart(list,null);
+    };
     root.querySelector('form').onsubmit=e=>{
       e.preventDefault();
       const before=names.join('\n');
@@ -56,7 +79,7 @@
     return list;
   }
   function begin(){
-    questions=draw(10);
+    solo=null;questions=draw(10);
     if(questions.length!==10){
       if(!root.querySelector('form'))setup();
       root.querySelector('#duel-error').textContent='Choose another topic for a full round.';
@@ -121,6 +144,65 @@
     };
     feedback.querySelector('button').focus({preventScroll:true});feedback.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   }
+  /* one player answering five questions: either to send them, or to beat a friend's score */
+  function soloStart(list,target){
+    solo={list,target,at:0,score:0,marks:[]};attemptId='duel-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+    focusMode(true);soloQuestion();
+  }
+  function soloQuestion(){
+    clear();locked=false;const q=solo.list[solo.at];
+    root.innerHTML=`<section class="r-game-card rd-play" data-seat="1">
+      <div class="r-game-status"><span>Question ${solo.at+1} of 5 · score ${solo.score}${solo.target===null?'':` · to beat ${solo.target}`}</span><span id="duel-clock">${timed?'15 seconds':''}</span></div>
+      ${timed?'<div class="rd-time" aria-hidden="true"><i></i></div>':''}
+      <h2 class="r-question" tabindex="-1">${esc(q.question)}</h2>
+      <div class="r-options">${q.options.map((text,i)=>`<button class="r-option" data-answer="${i}"><small>${String.fromCharCode(65+i)}</small><span>${esc(text)}</span></button>`).join('')}</div>
+      <div id="duel-feedback" aria-live="polite"></div></section>`;
+    root.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>soloAnswer(Number(b.dataset.answer)));root.querySelector('h2').focus({preventScroll:true});
+    window.scrollTo({top:0});
+    if(timed){const until=performance.now()+15000;clock=setInterval(()=>{const el=root.querySelector('#duel-clock');if(el)el.textContent=Math.max(0,Math.ceil((until-performance.now())/1000))+' seconds';},200);timer=setTimeout(()=>soloAnswer(-1),15000);}
+  }
+  function soloAnswer(choice){
+    if(locked)return;locked=true;clear();
+    const q=solo.list[solo.at],correct=choice===q.correctIndex;
+    if(correct)solo.score++;solo.marks.push(correct);solo.at++;
+    root.querySelector('.rd-time')?.classList.add('stop');
+    root.querySelectorAll('[data-answer]').forEach((b,i)=>{b.disabled=true;if(i===q.correctIndex){b.classList.add('correct');b.querySelector('small').textContent='✓';}else if(i===choice){b.classList.add('wrong');b.querySelector('small').textContent='×';}});
+    const feedback=root.querySelector('#duel-feedback');feedback.className='r-feedback '+(correct?'good':'bad');
+    feedback.innerHTML=`<p><strong>${correct?'Correct!':choice<0?'Time’s up.':'Not this time.'}</strong> ${correct?'':`The answer is ${esc(q.options[q.correctIndex])}.`}</p>
+      <button class="r-button" id="duel-next">${solo.at===5?'See your score':'Next question'} <span aria-hidden="true">→</span></button>`;
+    const next=feedback.querySelector('button');next.onclick=()=>{if(next.isConnected)solo.at===5?soloDone():soloQuestion();};
+    next.focus({preventScroll:true});feedback.scrollIntoView({block:'nearest'});
+  }
+  function soloDone(){
+    clear();window.GameEngine?.completeGame('Same-Device Duel',solo.score,5,{attemptId,scored:false});
+    const {score,target,list,marks}=solo;
+    const title=target===null?`You scored ${score} out of 5.`:score>target?'You beat your friend!':score<target?'Your friend keeps the crown.':'It’s a tie.';
+    root.innerHTML=`<section class="r-game-card r-result-card rd-final">
+      <span class="r-eyebrow">${esc(topicName())} challenge</span>
+      <h2 tabindex="-1">${title}</h2>
+      <p class="rd-series">${target===null?'':`You ${score}, your friend ${target}. `}${marks.map(m=>m?'🟩':'🟥').join('')}</p>
+      <div class="rd-again"><button class="r-button" id="duel-send">${target===null?'Send it to a friend':'Challenge them back'}</button><button class="r-button secondary" id="duel-pair">Play a two-player duel</button></div>
+      <p id="duel-shared" role="status"></p>${hub}</section>`;
+    root.querySelector('#duel-send').onclick=()=>sendChallenge(list,score,'I',root.querySelector('#duel-shared'));
+    root.querySelector('#duel-pair').onclick=()=>{setup();root.querySelector('.rd-picks button').focus();};
+    window.scrollTo({top:0});root.querySelector('#duel-send').focus({preventScroll:true});
+  }
+  /* arriving from a friend's link */
+  function invited(){
+    const query=new URLSearchParams(location.search),wanted=(query.get('c')||'').split('.'),target=Number(query.get('beat'));
+    if(wanted.length!==5||!query.has('beat')||!Number.isInteger(target)||target<0||target>5)return false;
+    const byHash=new Map(pool().map(q=>[hash(q.question),q])),found=[...new Set(wanted)].map(h=>byHash.get(h)).filter(Boolean);
+    if(found.length!==5)return false;
+    const list=window.RealmRounds.round(found,{difficulty:level,count:5});if(list.length!==5)return false;
+    root.innerHTML=`<section class="r-game-card r-result-card rd-handoff">
+      <span class="r-eyebrow">${esc(topicName())} challenge</span>
+      <h2>A friend scored ${target} out of 5.</h2>
+      <p>You get the same five questions. Can you beat it?</p>
+      <div class="rd-again"><button class="r-button" id="duel-accept">Take the challenge</button><button class="r-button secondary" id="duel-pair">Start a two-player duel instead</button></div></section>`;
+    root.querySelector('#duel-accept').onclick=()=>{window.GameEngine?.trackEvent('challenge_taken',{game_name:'Same-Device Duel'});soloStart(list,target);};
+    root.querySelector('#duel-pair').onclick=()=>{setup();root.querySelector('.rd-picks button').focus();};
+    return true;
+  }
   function tied(){
     root.innerHTML=`<section class="r-game-card r-result-card rd-handoff">
       <span class="r-eyebrow">${scores[0]} to ${scores[1]}</span>
@@ -151,6 +233,7 @@
       ${tie?'<p class="rd-series">Won on the tie-breaker</p>':''}
       ${played>1?`<p class="rd-series">Duels won: <b>${esc(names[0])} ${wins[0]}</b>, <b>${esc(names[1])} ${wins[1]}</b></p>`:''}
       <div class="rd-again"><button class="r-button" id="duel-again">${played>1?'Play again':'Rematch'}</button><button class="r-button secondary" id="duel-share" data-share>Share result</button></div>
+      <button class="r-button secondary" id="duel-challenge">Challenge a friend with these questions</button>
       <p id="duel-shared" role="status"></p>
       <button class="rd-change" id="duel-change">Change players, topic or level</button>
       <a class="rd-nextgame" href="/tic-tac-toe-trivia.html"><span class="rd-nextart" aria-hidden="true">XO</span><span><small>Next game for two</small><strong>Tic-Tac-Toe Trivia</strong>Answer to claim a square</span></a>
@@ -161,15 +244,19 @@
       const query=new URLSearchParams();if(topic&&topic!=='mixed')query.set('category',topic);if(level!=='easy')query.set('level',level);
       root.querySelector('#duel-shared').textContent=await window.GameEngine?.share(text,'https://thequizrealm.com/duel.html'+(query.size?'?'+query:''))||'';
     };
+    root.querySelector('#duel-challenge').onclick=()=>{
+      const seat=draw?0:winner;
+      sendChallenge(questions.filter((q,t)=>t<10&&(t+first)%2===seat),scores[seat],names[seat],root.querySelector('#duel-shared'));
+    };
     root.querySelector('#duel-again').onclick=begin;
     root.querySelector('#duel-change').onclick=()=>{setup();root.querySelector('.rd-picks button').focus();};
     window.scrollTo({top:0});root.querySelector('#duel-again').focus({preventScroll:true});
   }
   document.addEventListener('keydown',e=>{
     if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||locked||!/^[1-4]$/.test(e.key))return;
-    if(root.querySelector('[data-answer]'))answer(Number(e.key)-1);
+    if(root.querySelector('[data-answer]'))(solo?soloAnswer:answer)(Number(e.key)-1);
   });
   window.addEventListener('pagehide',clear);
-  window.addEventListener('pageshow',e=>{if(e.persisted&&!locked&&root.querySelector('[data-answer]'))question();});
-  setup();
+  window.addEventListener('pageshow',e=>{if(e.persisted&&!locked&&root.querySelector('[data-answer]'))solo?soloQuestion():question();});
+  if(!invited())setup();
 })();
