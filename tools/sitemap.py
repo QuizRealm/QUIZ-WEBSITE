@@ -1,10 +1,12 @@
 """Generate and audit the sitemap from the published HTML metadata."""
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 import argparse
+import hashlib
 import json
 import os
+import re
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -63,13 +65,28 @@ def inventory(root=ROOT):
     return sorted(urls), excluded
 
 
+def page_digest(text):
+    """Hash the page's own words, ignoring shared header, footer and suggestion links."""
+    text = re.sub(r'(?is)<(script|style|svg|quiz-header|quiz-home-header|quiz-footer)\b.*?</\1>', ' ', text)
+    text = re.sub(r'(?is)<nav class="r-related".*?</nav>', ' ', text)
+    title = re.search(r'(?is)<title>.*?</title>', text)
+    body = re.search(r'(?is)<body\b.*', text)
+    words = re.sub(r'<[^>]+>', ' ', (title[0] if title else '') + (body[0] if body else ''))
+    return hashlib.sha256(' '.join(words.split()).encode('utf-8')).hexdigest()[:16]
+
+
 def render_sitemap(root=ROOT):
     urls, _ = inventory(root)
+    dates_file = root / 'site' / 'lastmod.json'
+    dates = json.loads(dates_file.read_text(encoding='utf-8')) if dates_file.exists() else {}
     ET.register_namespace('', NAMESPACE)
     tree = ET.Element(f'{{{NAMESPACE}}}urlset')
     for url in urls:
         entry = ET.SubElement(tree, f'{{{NAMESPACE}}}url')
         ET.SubElement(entry, f'{{{NAMESPACE}}}loc').text = url
+        route = unquote(url[len(ORIGIN) + 1:]) or 'index.html'
+        if route in dates:
+            ET.SubElement(entry, f'{{{NAMESPACE}}}lastmod').text = dates[route][1]
     ET.indent(tree, space='  ')
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(tree, encoding='unicode') + '\n'
 

@@ -14,7 +14,7 @@ from extra_games import build_extra
 from duel_hub import build_duel_hub
 from night import game_card, finish, scrub, host_options, DATE_PAGES
 from rapid_page import build_rapid
-from sitemap import render_sitemap
+from sitemap import render_sitemap, inventory, page_digest
 
 ROOT = Path(__file__).resolve().parents[1]
 DOMAIN = 'https://thequizrealm.com'
@@ -47,6 +47,7 @@ ALIASES.update({
  'top-5-netflix-shows-2026.html':'tv-trivia-night.html','top-5-netflix-shows-2026-watchlist.html':'tv-trivia-night.html','netflix-binge-culture-and-chill.html':'tv-trivia-night.html',
  'article-ultimate-quiz-night-playbook.html':'host-a-better-quiz-night.html','article-best-online-trivia-games-for-groups.html':'host-a-better-quiz-night.html','funnel-group-trivia-guide.html':'host-a-better-quiz-night.html'
 })
+ALIASES.update({'avatar-middle-post.html':'avatar-movies.html','indian-cinema-lore.html':'100-bollywood-trivia-questions.html','indian-mythology-history.html':'indian-epics-cryptex.html','world-pulse.html':'orbital-game.html','future-trends.html':'game-guides.html'})
 for name in ['calibration','chronos','cyber','lexicon','syndicate','zen']:
     ALIASES[f'funnel-arcade-{name}.html']='arcade.html'
 for folder in ['encyclopedia','rick-and-morty']:
@@ -256,7 +257,7 @@ def build_reflections():
     write('assets/reflections.json',json.dumps(REFLECTIONS,ensure_ascii=False,separators=(',',':')))
     for slug,c in REFLECTIONS.items():
         body=head('Everyday reflections',escape(c['title']),escape(c['intro']))+f'<div id="reflection-app" class="r-game-shell" data-quiz="{slug}"><p>Loading the questions…</p></div>'
-        body+='<section class="r-prose r-section"><h2>What this quiz explores</h2><p>'+escape(c['intro'])+'</p><p>The eight prompts use ordinary situations rather than a clinical checklist. There are no right answers, and you can skip a question or go back to change a choice. Try answering for how you feel today instead of choosing what you think a person ought to do.</p><h2>Two styles, room for both</h2><p>The possible styles are <strong>'+escape(c['axis'][0])+'</strong> and <strong>'+escape(c['axis'][1])+'</strong>. A balanced result is possible too. '+escape(c['result'][0])+' '+escape(c['result'][1])+'</p><h2>Use the answers as a conversation starter</h2><p>After the result, choose one prompt you found difficult and explain why. The discussion is often more useful than the label. Preferences can change with the people involved, the day, or the choices available to you. A short browser quiz cannot describe a whole person.</p><p>These questions are recreational, are not a validated assessment, and do not provide health or relationship advice. If you would rather play a scored game, try the <a href="/daily.html">Daily Ten</a>. For another reflective activity, visit the <a href="/identity-lab.html">reflection collection</a>.</p></section>'
+        body+='<section class="r-prose r-section"><h2>What this quiz explores</h2><p>The eight prompts use ordinary situations rather than a clinical checklist. There are no right answers, and you can skip a question or go back to change a choice. Try answering for how you feel today instead of choosing what you think a person ought to do.</p><h3>The eight situations</h3><ul>'+''.join('<li>'+escape(q[0])+'</li>' for q in c['questions'])+'</ul><h2>Two styles, room for both</h2><p>The possible styles are <strong>'+escape(c['axis'][0])+'</strong> and <strong>'+escape(c['axis'][1])+'</strong>. A balanced result is possible too. '+escape(c['result'][0])+' '+escape(c['result'][1])+'</p><h2>Use the answers as a conversation starter</h2><p>After the result, choose one prompt you found difficult and explain why. The discussion is often more useful than the label. Preferences can change with the people involved, the day, or the choices available to you. A short browser quiz cannot describe a whole person.</p><p>These questions are recreational, are not a validated assessment, and do not provide health or relationship advice. If you would rather play a scored game, try the <a href="/daily.html">Daily Ten</a>. For another reflective activity, visit the <a href="/identity-lab.html">reflection collection</a>.</p></section>'
         page(slug+'.html',c['title']+' — A Recreational Reflection | TheQuizRealm',c['intro'],body,scripts=['assets/reflection.js'])
 
 GUIDES={
@@ -327,7 +328,7 @@ def related_for(name):
             document=(ROOT/url).read_text(encoding='utf-8')
             title=re.search(r'<title[^>]*>(.*?)</title>',document,re.I|re.S)
             title_text=notes_by_url.get(url,{}).get('pageTitle',title[1] if title else Path(url).stem.replace('-',' ').title())
-            label=unescape(re.sub(r'\s*[|•—]\s*(?:The)?QuizRealm.*$','',title_text)).strip()
+            label=re.split(r'\s*[|•]\s*|\s+—\s+',unescape(title_text))[0].strip()
             links.append((url,label))
         break
     for url,collection in collections.items():
@@ -430,6 +431,7 @@ def normalize_archive():
             if target.exists():
                 rel=target.resolve().relative_to(ROOT).as_posix()
                 rel=ALIASES.get(rel,rel)
+                if rel=='index.html':rel=''
                 return start+'/'+rel+('?' + u.query if u.query else '')+('#'+u.fragment if u.fragment else '')+end
             new=mapping.get(ref) or mapping.get(u.path)
             if new:return start+('/'+new.lstrip('/'))+end
@@ -473,7 +475,20 @@ def build_directory():
         body+=f'<section class="r-section" id="{"more-collections" if group=="Collections" else "articles" if group=="Articles & guides" else "support" if group=="About & support" else "activities"}"><div class="r-section-heading"><h2>{"More collections" if group=="Collections" else group}</h2></div><div class="r-list-grid">'+''.join(f'<a href="/{name}">{escape(title)}</a>' for name,title in sorted(items,key=lambda x:x[1].casefold()))+'</div></section>'
     page('directory.html','Complete Game & Topic Directory | TheQuizRealm','Browse TheQuizRealm’s game pages, regional collections, and practical guides from one crawlable directory.',body)
 
+def lastmod():
+    """Record the day each indexable page's own text last changed."""
+    path=ROOT/'site/lastmod.json'
+    seen=json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
+    today=date.today().isoformat()
+    for url in inventory(ROOT)[0]:
+        route=unquote(urlsplit(url).path).lstrip('/') or 'index.html'
+        digest=page_digest((ROOT/route).read_text(encoding='utf-8-sig'))
+        if route not in seen:seen[route]=[digest,today]
+        elif seen[route][0]!=digest:seen[route]=[digest,today]
+    write('site/lastmod.json',json.dumps(dict(sorted(seen.items())),separators=(',\n',':')))
+
 def sitemap():
+    lastmod()
     document=render_sitemap(ROOT)
     write('sitemap.xml',document)
     write('robots.txt',f'User-agent: *\nAllow: /\n\nSitemap: {DOMAIN}/sitemap.xml')

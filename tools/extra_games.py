@@ -26,6 +26,7 @@ def build_extra(catalog,page,card):
         <h1>{title}</h1><p>{escape(g['description'])}</p></header>
         <div class="night-how"><strong>How to play</strong><p>{escape(g['instructions'])}</p></div>
         <div id="ten-game" data-game="{slug}"><p>Loading game…</p></div>
+        <section class="r-prose r-section"><h2>About {title}</h2><p>{escape(g['about'][0])}</p><h3>A tip</h3><p>{escape(g['about'][1])}</p></section>
         <section class="r-section"><div class="r-section-heading"><h2>Try another game</h2>
         <a href="/arcade.html" class="r-text-link">All quick games →</a></div>
         <div class="r-grid">{next_games}</div></section>'''
