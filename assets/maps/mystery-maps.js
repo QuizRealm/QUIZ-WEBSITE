@@ -58,6 +58,14 @@ function swapOutlines() {
   outline = {...W.paths, ...window.WORLD_HD.paths};
   document.querySelectorAll('.mm-svg [data-name]').forEach(p => { if (outline[p.dataset.name]) p.setAttribute('d', outline[p.dataset.name]); });
 }
+/* survey data for a map is fetched the first time it is needed */
+const LAYERS = {}, pending = {};
+function need(m) {
+  return Promise.all(m.layers.filter(l => l.file).map(l => pending[l.file] || (pending[l.file] = fetch(`/assets/maps/layers/${l.file}.json`)
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(d => { LAYERS[l.file] = d; if (l.type === 'mask') new Image().src = `/assets/maps/layers/${l.file}.png`; })
+    .catch(() => { delete pending[l.file]; }))));
+}
 function build(host) {
   svg = el('svg', {viewBox: `0 0 ${W.w} ${W.h}`, role: 'img', 'aria-label': 'Mystery world map', class: 'mm-svg'});
   const defs = el('defs', {}, svg);
@@ -117,8 +125,27 @@ const draw = {
       if (x.c[2]) dot([x.c[0], x.c[1]], 5, 'mm-tiny', art).style.animationDelay = p.style.animationDelay;
     });
   },
-  blobs(layer) {
-    layer.polys.forEach((poly, i) => { const p = line(curve([...poly, poly[0]]) + 'Z', 'mm-blob', art); p.style.animationDelay = (i * 120) + 'ms'; });
+  geo(layer) {
+    const data = LAYERS[layer.file];
+    if (!data) return;
+    /* features come grouped west to east, so each map arrives as a wave */
+    const wave = (list, cls, parent = art) => (list || []).forEach((d, i) => { if (d) line(d, cls, parent).style.animationDelay = (i * 150) + 'ms'; });
+    wave(data.areas, layer.solid ? 'mm-geo-area mm-solid' : 'mm-geo-area');
+    wave(data.thin, 'mm-geo-thin');
+    wave(data.lines, 'mm-geo-line');
+    if (layer.flow) (data.lines || []).forEach((d, i) => { if (d) line(d, 'mm-geo-flow', art).style.animationDelay = -i * 0.35 + 's'; });
+    wave(data.reefs, 'mm-geo-reef');
+    (data.dots || []).forEach(group => {
+      group.d.forEach((d, i) => { if (!d) return; const p = line(d, 'mm-geo-dots', art); p.style.setProperty('--r', group.r); p.style.animationDelay = (i * 150) + 'ms'; });
+      (group.ping || []).forEach((xy, i) => dot(xy, group.r, 'mm-ring', art).style.animationDelay = (i % 12) * 0.22 + 's');
+    });
+    (data.labels || []).forEach(([x, y, text]) => { const t = el('text', {x, y, class: 'mm-label', 'text-anchor': x > W.w * 0.82 ? 'end' : 'start'}, over); t.textContent = text; });
+  },
+  mask(layer) {
+    const id = 'mm-mask-' + (++uid), box = {x: 0, y: 0, width: W.w, height: W.h};
+    const m = el('mask', {id, maskUnits: 'userSpaceOnUse', ...box}, art);
+    el('image', {href: `/assets/maps/layers/${layer.file}.png`, preserveAspectRatio: 'none', ...box}, m);
+    el('rect', {class: 'mm-geo-mask', mask: `url(#${id})`, ...box}, art);
   },
   dots(layer) {
     layer.points.forEach((pt, i) => {
@@ -195,7 +222,7 @@ function reveal() {
   map.layers.forEach(l => {
     if (l.type === 'countries') l.names.forEach(n => { const c = W.centres[n]; if (c) spots.push([c[0], c[1]]); });
     if (l.type === 'dots') l.points.forEach(p => spots.push(project(p)));
-    if (l.type === 'blobs') l.polys.forEach(p => spots.push(project([p.reduce((a, q) => a + q[0], 0) / p.length, p.reduce((a, q) => a + q[1], 0) / p.length])));
+    if (l.file) spots.push(...(LAYERS[l.file]?.spots || []));
     if (l.type === 'flow') l.lines.forEach(x => spots.push(project(x[Math.floor(x.length / 2)])));
     if (l.type === 'arcs') l.pairs.slice(0, 10).forEach(x => spots.push(project(greatCircle(x, 2)[1])));
     if (l.type === 'orbits') [[30, -100], [-20, 20], [45, 90]].forEach(p => spots.push(project(p)));
@@ -206,6 +233,8 @@ function reveal() {
   spots.forEach(s => { if (shown.length < 14 && shown.every(t => Math.hypot(t[0] - s[0], t[1] - s[1]) > 48 * view[2] / W.w)) shown.push(s); });
   const named = map.layers.some(l => l.type === 'countries'), lift = named ? 9 * view[2] / Math.max(320, svg.clientWidth) : 0;
   if (named) shown.length = Math.min(shown.length, 7);
+  /* survey maps speak for themselves: a few icons on shapes, none over thousands of dots */
+  if (map.layers.some(l => l.file)) shown.length = Math.min(shown.length, ['quakes', 'airports', 'ports', 'megacities', 'corals'].includes(map.id) ? 0 : 4);
   shown.forEach((s, i) => { const t = el('text', {x: s[0], y: s[1] - lift, class: 'mm-icon', 'text-anchor': 'middle'}, over); t.textContent = map.icon; t.style.animationDelay = (i * 90) + 'ms'; });
 }
 
@@ -237,21 +266,26 @@ function start() {
   window.GameEngine?.beginRound('Mystery Maps');
   const easy = shuffle(window.MAPS.filter(m => m.easy)).slice(0, 3), rest = shuffle(window.MAPS.filter(m => !easy.includes(m))).slice(0, ROUND - easy.length);
   rounds = [...easy, ...shuffle(rest)]; at = 0; score = 0; browsing = false;
+  rounds.forEach(need);
   screen('gameUI'); load();
 }
-function load() {
-  const m = rounds[at]; answered = false;
+let turn = 0;
+async function load() {
+  const m = rounds[at], mine = ++turn; answered = false;
+  $('revealBox').hidden = true; $('optionsGrid').replaceChildren();
+  await need(m);
+  if (mine !== turn) return;
   show(m, $('mapHost'));
   $('qCounter').textContent = browsing ? `${at + 1} / ${rounds.length}` : `Map ${at + 1} of ${rounds.length}`;
   $('scoreDisplay').textContent = browsing ? 'Exploring' : `Score ${score}`;
-  $('revealBox').hidden = true; $('prompt').hidden = false; $('prevBtn').hidden = !browsing;
-  const grid = $('optionsGrid'); grid.replaceChildren();
+  $('prompt').hidden = false; $('prompt').textContent = 'What does this map show?'; $('prevBtn').hidden = !browsing;
+  const grid = $('optionsGrid'), option = (text, run) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'mm-option'; b.textContent = text; b.onclick = () => run(b); grid.append(b); };
+  if (m.layers.some(l => l.file && !LAYERS[l.file])) {
+    $('prompt').textContent = 'This map did not load. Check your connection.';
+    return option('Try again', load);
+  }
   if (browsing) return tell(m);
-  shuffle([m.answer, ...m.decoys]).forEach(text => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'mm-option'; b.textContent = text;
-    b.onclick = () => pick(b, text === m.answer);
-    grid.append(b);
-  });
+  shuffle([m.answer, ...m.decoys]).forEach(text => option(text, b => pick(b, text === m.answer)));
   $('gameUI').scrollIntoView({block: 'start'});
 }
 function tell(m) {
@@ -302,5 +336,5 @@ $('zoomOut').onclick = () => zoom(1 / 0.7);
 $('zoomReset').onclick = () => { setView(homeView(map)); if (svg.classList.contains('mm-revealed')) nameCountries(); };
 $('mapCount').textContent = window.MAPS.length;
 teaser();
-window.MysteryMaps = {show, reveal, maps: window.MAPS};
+window.MysteryMaps = {show, reveal, need, maps: window.MAPS};
 })();

@@ -1,5 +1,5 @@
 /* Mystery Maps content. Points and routes are [latitude, longitude]; country names match world.js.
-   Routes, deserts, forests and other natural features are simplified sketches, drawn for play. */
+   "geo" and "mask" layers are survey data (see tools/build_map_layers.py). Routes, currents and winds are simplified sketches. */
 (() => {
 const EU = 'Austria,Belgium,Bulgaria,Croatia,Cyprus,Czechia,Denmark,Estonia,Finland,France,Germany,Greece,Hungary,Ireland,Italy,Latvia,Lithuania,Luxembourg,Malta,Netherlands,Poland,Portugal,Romania,Slovakia,Slovenia,Spain,Sweden';
 const EUROPE = [-26, 45, 33, 72];
@@ -10,95 +10,25 @@ const M = (id, answer, decoys, layers, fact, extra = {}) => ({id, answer, decoys
 const dots = (points, extra = {}) => ({type: 'dots', points, ...extra});
 const flow = (lines, extra = {}) => ({type: 'flow', lines, ...extra});
 const arcs = (pairs, extra = {}) => ({type: 'arcs', pairs, ...extra});
-const blobs = polys => ({type: 'blobs', polys});
+const geo = (file, extra = {}) => ({type: 'geo', file, ...extra});
+const mask = file => ({type: 'mask', file});
 
 const HUB = {NYC: [40.6, -73.8], LAX: [33.9, -118.4], LON: [51.5, -0.4], PAR: [49, 2.5], FRA: [50, 8.6], DXB: [25.2, 55.4], SIN: [1.4, 104], HKG: [22.3, 113.9], TYO: [35.5, 139.8], SYD: [-33.9, 151.2], GRU: [-23.4, -46.5], JNB: [-26.1, 28.2], DEL: [28.6, 77.1], PEK: [40.1, 116.6], MEX: [19.4, -99.1], IST: [41.3, 28.7], DOH: [25.3, 51.6], ANC: [61.2, -150], EZE: [-34.8, -58.5], CAI: [30.1, 31.4], NBO: [-1.3, 36.9], MOW: [55.9, 37.4], YYZ: [43.7, -79.6], ORD: [41.98, -87.9], MAD: [40.5, -3.6], BKK: [13.7, 100.7], ICN: [37.5, 126.4], AKL: [-37, 174.8], LOS: [6.6, 3.3], SCL: [-33.4, -70.8]};
 const h = (a, b) => [HUB[a], HUB[b]];
 
 window.MAPS = [
 /* ---------- nature ---------- */
-M('deserts', 'Great deserts', ['Places with the most volcanoes', 'Largest oil fields', 'Grasslands'], [blobs([
- [[32,-8],[34,10],[31,25],[30,33],[18,37],[14,30],[16,15],[15,0],[18,-16],[27,-13]],
- [[30,38],[29,48],[24,55],[17,55],[16,44],[25,37]],
- [[44,92],[46,105],[43,112],[38,108],[39,95]],
- [[41,77],[40,88],[37,88],[37,78]],
- [[-18,122],[-20,135],[-27,141],[-31,133],[-27,122]],
- [[-18,-70],[-22,-68],[-28,-70],[-23,-71]],
- [[-17,12],[-23,16],[-29,18],[-29,16],[-23,14]],
- [[-19,20],[-20,25],[-26,24],[-27,20]],
- [[28,69],[29,73],[25,73],[24,70]],
- [[38,-117],[35,-113],[29,-108],[27,-104],[32,-116]],
- [[-39,-71],[-42,-66],[-50,-69],[-50,-72],[-42,-71]],
- [[42,56],[44,62],[39,66],[37,57]]
-])], 'The Sahara is about the size of the United States. Antarctica, not shaded here, is a desert too.', {easy: true, icon: '🐪', colour: '#f2b14c'}),
-M('rainforests', 'Tropical rainforests', ['Coffee growing regions', 'Monsoon regions', 'Where tigers live'], [blobs([
- [[6,-60],[3,-50],[-3,-45],[-9,-55],[-14,-65],[-11,-75],[-2,-78],[3,-73]],
- [[5,9],[4,18],[3,28],[-3,29],[-6,22],[-5,12],[2,9]],
- [[6,95],[-3,103],[-6,106],[-2,102],[3,98]],
- [[6,117],[1,119],[-3,116],[-1,110],[2,110]],
- [[-1,131],[-3,141],[-9,147],[-8,139],[-4,133]],
- [[16,-92],[15,-84],[9,-79],[8,-83],[14,-91]],
- [[-13,49],[-19,48.5],[-25,47],[-20,48]],
- [[9,-13],[7,-8],[6,-3],[5,-7]]
-])], 'Rainforests hug the equator. The Amazon is the largest.', {easy: true, icon: '🌳', colour: '#37d67a'}),
-M('mountains', 'Great mountain ranges', ['Tectonic plate boundaries', 'Longest rivers', 'Ancient trade routes'], [flow([
- [[60,-150],[62,-142],[54,-128],[49,-117],[44,-111],[39,-106],[34,-106],[26,-106],[19,-99]],
- [[10,-73],[1,-78],[-10,-77],[-17,-69],[-24,-68],[-33,-70],[-42,-72],[-53,-71]],
- [[35,72],[34,77],[30,81],[28,87],[28,92],[28,96]],
- [[44,6],[46,8],[47,11],[47,14]],
- [[68,66],[62,59],[56,59],[51,58]],
- [[31,-8],[33,-4],[36,3],[36,8]],
- [[43,41],[42,45],[41,48]],
- [[37,45],[33,48],[29,53],[27,57]],
- [[-22,30],[-29,29],[-32,26]],
- [[-18,146],[-25,151],[-33,150],[-37,147]],
- [[35,-85],[39,-79],[43,-73],[47,-69]],
- [[61,7],[64,13],[68,18]],
- [[49,87],[46,94],[43,80],[41,75]]
-], {ridge: true, still: true})], 'The Andes are the longest range on land; the Himalaya is the highest.', {easy: true, icon: '⛰️', colour: '#c9d6ea'}),
-M('rivers', 'Longest rivers', ['Great railway lines', 'Bird migration routes', 'Oil pipelines'], [flow([
- [[-2.5,29],[0.3,32],[9,31],[15.6,32.5],[18,34],[24,32.9],[30,31.2],[31.5,31]],
- [[-14,-72],[-9,-75],[-4.4,-73.5],[-3.4,-64],[-3.1,-60],[-2.2,-54],[-0.5,-50]],
- [[33,91],[29,99],[28,104],[30,107],[30.6,114],[32,119],[31.5,121.5]],
- [[47.2,-95],[44,-93],[38.6,-90],[35,-90],[30,-91],[29,-89]],
- [[-11,26],[-3,26],[0.5,25],[2,21],[-1,17],[-4.3,15.3],[-6,12.3]],
- [[35,97],[36,104],[40,108],[40,111],[35,110],[35,114],[37.8,119]],
- [[55,97],[60,90],[66,87],[72,83]],
- [[47,83],[55,73],[61,69],[67,69],[72,73]],
- [[51,108],[58,115],[62,130],[70,125],[73,126]],
- [[48,120],[50,127],[48,135],[53,141]],
- [[57,33],[56,44],[55,49],[49,45],[46,48]],
- [[48,8],[48.2,16.4],[44.8,20.4],[44,26],[45.2,29.7]],
- [[10,-10],[13,-8],[16.8,-3],[14,1],[10,5],[5,6]],
- [[-19,-57],[-27,-58],[-34,-58.4]],
- [[31,80],[27,80],[25,85],[24,89],[22,90]],
- [[32,80],[35,75],[31,70],[27,68],[24,67.5]],
- [[34,95],[21,99],[18,102],[11,105],[10,106.5]],
- [[-36,148],[-34,142],[-35.5,139]],
- [[61,-116],[65,-125],[69,-134]]
-], {width: 2})], 'The Nile and the Amazon compete for the title of longest river.', {easy: true, icon: '💧', colour: '#4cc2ff'}),
-M('ice', 'Ice sheets and glaciers', ['Countries with polar bears', 'Coldest capital cities', 'Fresh water lakes'], [
- {type: 'countries', names: ['Antarctica', 'Greenland']},
- dots([[61,-140],[59,-136],[-49,-73],[-47,-74],[46.5,8],[64.4,-16.8],[78.5,16],[74,57],[79,90],[35.8,76],[38,73],[28,86.9],[-43.5,170],[60.5,6.5],[67.9,18.6],[-3,37.35],[63,-151],[81,-75],[-1,-78]], {size: 4})
-], 'Antarctica and Greenland hold almost all the world’s glacier ice.', {easy: true, icon: '❄️', colour: '#bfefff'}),
+M('deserts', 'Great deserts', ['Places with the most volcanoes', 'Largest oil fields', 'Grasslands'], [geo('deserts')], 'The Sahara is about the size of the United States. Antarctica, not shaded here, is a desert too.', {easy: true, icon: '🐪', colour: '#f2b14c'}),
+M('rainforests', 'Tropical rainforests', ['Coffee growing regions', 'Monsoon regions', 'Where tigers live'], [mask('rainforest')], 'Rainforests hug the equator. The Amazon is the largest.', {easy: true, icon: '🌳', colour: '#37d67a'}),
+M('mountains', 'Great mountain ranges', ['Tectonic plate boundaries', 'High plateaus only', 'Ancient trade routes'], [geo('mountains')], 'The Andes are the longest range on land; the Himalaya is the highest.', {easy: true, icon: '⛰️', colour: '#e3c7a0'}),
+M('rivers', 'Major rivers and lakes', ['Great railway lines', 'Bird migration routes', 'Oil pipelines'], [geo('rivers', {flow: true})], 'The Nile and the Amazon compete for the title of longest river.', {easy: true, icon: '💧', colour: '#4cc2ff'}),
+M('ice', 'Ice sheets and glaciers', ['Countries with polar bears', 'Places with snow today', 'Fresh water lakes'], [geo('ice', {solid: true})], 'Antarctica and Greenland hold almost all the world’s glacier ice.', {easy: true, icon: '❄️', colour: '#d5f4ff'}),
 M('volcanoes', 'Active volcanoes', ['Hot springs resorts', 'Diamond mines', 'Biggest waterfalls'], [dots([
  [19.4,-155.3],[19,-98.6],[19.5,-103.6],[14.5,-90.9],[10,-84.2],[4.9,-75.3],[-0.7,-78.4],[-16.4,-71.4],[-23.4,-67.7],[-39.4,-71.9],[46.2,-122.2],[61.3,-152.2],[54.8,-164],[51.9,179.6],[56,160.6],[53,158.8],[43,141],[35.4,138.7],[31.6,130.7],[15.1,120.4],[13.3,123.7],[1.4,124.7],[-6.1,105.4],[-7.5,110.4],[-8.3,118],[-8.4,115.5],[-4.3,152.2],[-19.5,169.4],[-39.3,175.6],[-37.5,177.2],[-20.6,-175.4],[-77.5,167.2],[63.6,-19.6],[64,-16.7],[37.7,15],[38.8,15.2],[40.8,14.4],[36.4,25.4],[28.6,-17.8],[14.9,-24.3],[4.2,9.2],[-1.5,29.2],[13.6,40.7],[-3.1,35.9],[-21.2,55.7],[16.7,-62.2],[13.3,-61.2]
 ], {size: 4, pulse: true, label: {0: 'Kīlauea', 11: 'Mount St. Helens', 17: 'Fuji', 22: 'Krakatoa', 36: 'Etna', 32: 'Eyjafjallajökull'}})], 'Many sit on the Pacific Ring of Fire.', {easy: true, icon: '🌋', colour: '#ff6b3d'}),
-M('plates', 'Tectonic plate boundaries', ['Submarine internet cables', 'Warm ocean currents', 'Great trade routes'], [flow([
- [[84,0],[72,-6],[66,-17],[55,-35],[39,-29],[25,-45],[10,-43],[0,-18],[-15,-13],[-35,-16],[-54,0]],
- [[60,-150],[55,-160],[52,-175],[51,178],[55,163],[45,150],[35,141],[25,142],[12,145],[8,138],[0,132],[-6,150],[-11,165],[-22,170],[-22,-174],[-38,178],[-46,167],[-55,158],[-62,155]],
- [[60,-150],[50,-130],[40,-125],[32,-115],[23,-108],[18,-105],[14,-92],[8,-83],[2,-80],[-6,-81],[-20,-71],[-35,-73],[-46,-76],[-56,-68]],
- [[36,-25],[36,-6],[37,11],[38,16],[34,28],[37,36],[38,44],[28,55],[25,62],[34,72],[28,84],[24,94],[14,93],[2,95],[-9,105],[-11,120],[-7,130]],
- [[12,44],[14,56],[2,67],[-20,67],[-26,70],[-38,78],[-50,100],[-62,155]],
- [[23,-108],[10,-104],[-5,-103],[-20,-114],[-35,-111],[-55,-120],[-62,155]],
- [[30,33],[20,39],[12,44],[10,41],[0,36],[-8,34],[-15,35]]
-], {width: 1.6})], 'Earthquakes and volcanoes cluster along these edges.', {icon: '⚡', colour: '#ff5470'}),
-M('quakes', 'The strongest earthquakes since 1900', ['The largest meteor craters', 'Deepest ocean points', 'Worst volcanic eruptions'], [dots([
- [-38.1,-73],[61,-147.6],[3.3,95.9],[38.3,142.4],[52.6,160.1],[52.5,160.2],[-36.1,-72.9],[1,-81.5],[51.3,178.7],[28.4,96.5],[2.1,97.1],[2.3,93.1],[51.5,-175.4],[-4.4,101.4],[45,150],[-28.3,-70],[53.9,160.8]
-], {size: 6, pulse: true, label: {0: 'Chile 1960, 9.5', 1: 'Alaska 1964', 2: 'Sumatra 2004', 3: 'Japan 2011'}})], 'The 1960 Chile earthquake, magnitude 9.5, is the largest ever recorded.', {icon: '〰️', colour: '#ff9f43'}),
-M('corals', 'Coral reefs', ['Places with most sharks', 'Pearl trading ports', 'Surfing beaches'], [dots([
- [-11,143.5],[-14,145.5],[-17,147],[-19,149],[-21,152],[-23,152],[-20,119],[-23,113.6],[21,-157],[18,-87],[17,-88],[24.7,-81],[25,-77],[22,-79],[18,-77],[18.3,-65],[12,-70],[27,34],[22,38],[19,39],[13,42],[-6,39.5],[-12,45],[-16,50],[-21,56],[-5,55],[4,73],[10,73],[-6,71],[9,97],[5,119],[0,120],[-2,125],[-8,122],[-1,131],[-6,134],[10,124],[13,122],[24,124],[26,128],[-18,178],[-21,165],[-9,160],[7,151],[7,134],[-16,-150],[-9,-140],[2,157],[-14,-171],[9,-79.5],[-17,-39]
-], {size: 3.5})], 'The Coral Triangle around Indonesia and the Philippines is the richest in species.', {icon: '🐠', colour: '#ff7eb6'}),
+M('plates', 'Tectonic plate boundaries', ['Submarine internet cables', 'Warm ocean currents', 'Great trade routes'], [geo('plates', {flow: true})], 'Earthquakes and volcanoes cluster along these edges.', {icon: '⚡', colour: '#ff5470'}),
+M('quakes', 'Strong earthquakes since 1976', ['The largest meteor craters', 'Deepest ocean points', 'Worst volcanic eruptions'], [geo('quakes')], 'Over 7,000 quakes of magnitude 6 or more. The largest ever recorded, 9.5 in Chile, came earlier, in 1960.', {icon: '〰️', colour: '#ff9f43'}),
+M('corals', 'Coral reefs', ['Places with most sharks', 'Pearl trading ports', 'Surfing beaches'], [geo('corals')], 'The Coral Triangle around Indonesia and the Philippines is the richest in species.', {icon: '🐠', colour: '#ff7eb6'}),
 M('currents', 'Ocean currents', ['Jet streams', 'Whale migration', 'Cargo shipping lanes'], [
  flow([
   [[25,-80],[35,-75],[42,-55],[50,-30],[60,-10],[68,8]], [[20,121],[30,132],[36,145],[40,165],[42,-170],[45,-140]],
@@ -125,9 +55,9 @@ M('flyways', 'Bird migration flyways', ['Long-haul flight paths', 'Ocean current
 M('flights', 'Busy long-haul flight routes', ['Submarine internet cables', 'Bird migration', 'Satellite paths'], [arcs([
  h('NYC','LON'),h('NYC','PAR'),h('LAX','TYO'),h('LAX','SYD'),h('LON','DXB'),h('LON','SIN'),h('LON','HKG'),h('DXB','SYD'),h('DXB','NYC'),h('FRA','PEK'),h('PAR','GRU'),h('LON','JNB'),h('DEL','LON'),h('SIN','SYD'),h('HKG','LAX'),h('TYO','PAR'),h('MAD','EZE'),h('IST','ORD'),h('DOH','AKL'),h('NYC','GRU'),h('MEX','MAD'),h('PEK','NYC'),h('ICN','LAX'),h('BKK','FRA'),h('NBO','LON'),h('CAI','JNB'),h('LOS','NYC'),h('SCL','SYD'),h('YYZ','DEL'),h('ANC','TYO'),h('MOW','PEK')
 ])], 'Curves follow the shortest path over a round Earth, so many bend towards the poles.', {easy: true, icon: '✈️', colour: '#ffe9a8'}),
-M('airports', 'Major airport hubs', ['Capital cities', 'Financial centres', 'Olympic host cities'], [dots([
+M('airports', 'Large airports', ['Capital cities', 'Financial centres', 'Olympic host cities'], [geo('airports'), dots([
  [33.6,-84.4],[25.3,55.4],[32.9,-97],[35.5,139.8],[51.5,-0.45],[39.9,-104.7],[41.3,28.7],[33.9,-118.4],[41.98,-87.9],[28.6,77.1],[49,2.55],[23.4,113.3],[1.36,103.99],[40.1,116.6],[52.3,4.76],[40.5,-3.6],[13.7,100.75],[40.64,-73.8],[22.3,113.9],[37.46,126.44],[50.04,8.56],[35.5,-80.9],[28.4,-81.3],[36.1,-115.15],[19.1,72.87],[31.15,121.8],[25.8,-80.3],[47.45,-122.3],[-23.4,-46.5],[19.4,-99.07],[25.26,51.6],[-33.94,151.18],[43.68,-79.6],[-26.14,28.24],[55.97,37.4],[-6.13,106.65],[2.75,101.7],[30.1,31.4]
-], {size: 4.5, pulse: true, label: {0: 'Atlanta', 1: 'Dubai', 4: 'London Heathrow', 3: 'Tokyo Haneda'}})], 'Atlanta and Dubai are among the busiest in the world.', {icon: '🛫', colour: '#ff8fa3'}),
+], {size: 4.5, pulse: true, label: {0: 'Atlanta', 1: 'Dubai', 4: 'London Heathrow', 3: 'Tokyo Haneda'}})], 'Over 1,100 large airports with scheduled flights. The pulsing dots are major hubs such as Atlanta and Dubai.', {icon: '🛫', colour: '#ff8fa3'}),
 M('shipping', 'Main shipping lanes', ['Submarine internet cables', 'Warm ocean currents', 'Cruise holiday routes'], [
  flow([
   [[31.2,121.8],[22,115],[12,110],[1.3,104],[5,97],[6,80],[12,50],[13,43],[27,34],[31,32.3],[34,20],[37,5],[36,-6],[43,-10],[49,-5],[51,2],[52,4]],
@@ -145,16 +75,16 @@ M('cables', 'Submarine internet cables', ['Main shipping lanes', 'Oil pipelines'
  [[38.7,-9],[28,-15],[14,-17],[5,-5],[6,3],[-9,13],[-34,18],[-30,32],[-4,40],[2,45],[12,44]],
  [[1.3,103.8],[-6,106],[-22,114],[-32,116]], [[-23,-43],[-35,-57]], [[34,-119],[10,-90],[-12,-77],[-33,-71]]
 ], {width: 1.3, pulses: true})], 'Almost all data between continents travels through cables on the sea floor, not by satellite.', {icon: '💡', colour: '#45e0d0'}),
-M('ports', 'Biggest container ports', ['Largest fishing harbours', 'Naval bases', 'Cruise ship stops'], [dots([
+M('ports', 'Seaports', ['Lighthouses', 'Naval bases', 'Beach resorts'], [geo('ports'), dots([
  [31.35,121.6],[1.26,103.8],[29.9,122],[22.55,114.1],[36.05,120.3],[23.1,113.5],[35.1,129.05],[39,117.8],[25,55.1],[33.75,-118.25],[51.95,4.1],[22.3,114.1],[3,101.35],[51.28,4.32],[38.9,121.6],[24.45,118.1],[22.6,120.3],[53.54,9.95],[40.7,-74.1],[1.36,103.55],[13.1,100.9],[10.8,106.75],[35.45,139.65],[18.95,72.95],[22.75,69.7],[35.9,-5.4],[39.45,-0.32],[37.95,23.6],[31.2,29.9],[-23.95,-46.3],[9.35,-79.9],[7,79.85]
-], {size: 5, pulse: true, label: {0: 'Shanghai', 1: 'Singapore', 10: 'Rotterdam', 9: 'Los Angeles'}})], 'Most of the busiest container ports are in Asia.', {icon: '⚓', colour: '#ffb74a'}),
+], {size: 5, pulse: true, label: {0: 'Shanghai', 1: 'Singapore', 10: 'Rotterdam', 9: 'Los Angeles'}})], 'The pulsing dots are the biggest container ports, most of them in Asia.', {icon: '⚓', colour: '#ffb74a'}),
 M('finance', 'Leading financial centres', ['Cities with most museums', 'Biggest airports', 'Fashion capitals'], [
  arcs([h('NYC','LON'),h('LON','HKG'),h('HKG','NYC'),h('LON','SIN'),h('TYO','NYC'),h('LON','DXB')]),
  dots([[40.7,-74],[51.5,-0.1],[22.3,114.2],[1.3,103.85],[37.8,-122.4],[31.2,121.5],[41.9,-87.6],[34,-118.2],[22.5,114.05],[37.55,126.98],[50.1,8.68],[35.68,139.76],[25.2,55.27],[47.37,8.54],[48.85,2.35],[39.9,116.4],[42.36,-71.06],[38.9,-77],[46.2,6.15],[43.65,-79.38]], {size: 5, pulse: true, label: {0: 'New York', 1: 'London', 2: 'Hong Kong', 3: 'Singapore'}})
 ], 'Money moves around the clock as markets open from Asia to America.', {icon: '💰', colour: '#ffd54a'}),
-M('megacities', 'Cities with over 10 million people', ['Capital cities', 'Former Olympic hosts', 'Largest airports'], [dots([
+M('megacities', 'Cities with over a million people', ['Capital cities', 'Former Olympic hosts', 'Largest airports'], [geo('cities'), dots([
  [35.68,139.7],[28.6,77.2],[31.23,121.47],[23.8,90.4],[-23.55,-46.63],[30.04,31.24],[19.43,-99.13],[39.9,116.4],[19.07,72.88],[34.69,135.5],[29.56,106.55],[24.86,67],[6.52,3.38],[-4.32,15.31],[41.01,28.98],[-34.6,-58.38],[22.57,88.36],[31.55,74.34],[23.13,113.26],[39.08,117.2],[-22.9,-43.2],[22.54,114.06],[55.75,37.62],[12.97,77.59],[13.08,80.27],[-6.2,106.85],[48.86,2.35],[-12.05,-77.04],[37.57,126.98],[14.6,121],[40.71,-74],[51.5,-0.12],[13.75,100.5],[17.38,78.48],[34.05,-118.24],[4.71,-74.07],[30.57,104.07],[35.69,51.39]
-], {size: 5, pulse: true, label: {0: 'Tokyo', 1: 'Delhi', 2: 'Shanghai', 4: 'São Paulo'}})], 'Most megacities are in Asia.', {icon: '🏙️', colour: '#ffcf6e'}),
+], {size: 5, pulse: true, label: {0: 'Tokyo', 1: 'Delhi', 2: 'Shanghai', 4: 'São Paulo'}})], 'The large pulsing dots are megacities above 10 million, most of them in Asia.', {icon: '🏙️', colour: '#ffcf6e'}),
 M('population', 'Countries with over 100 million people', ['Largest countries by area', 'Biggest economies', 'Countries with most coastline'], [{type: 'countries', names: list('India,China,United States of America,Indonesia,Pakistan,Nigeria,Brazil,Bangladesh,Russia,Ethiopia,Mexico,Japan,Egypt,Philippines,Dem. Rep. Congo,Vietnam')}], 'Together these countries hold well over half of humanity.', {icon: '👥', colour: '#ff8a65'}),
 M('satellites', 'Satellite orbits seen on a flat map', ['Flight paths', 'Radio waves', 'Wind patterns'], [{type: 'orbits'}], 'A tilted circular orbit looks like a wave on a flat map.', {easy: true, icon: '🛰️', colour: '#cfe3ff'}),
 M('launch', 'Space launch sites', ['Giant telescopes', 'Nuclear power stations', 'Polar research bases'], [dots([
