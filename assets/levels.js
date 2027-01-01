@@ -1,17 +1,17 @@
-/* Three unlockable levels for short quizzes. Level 1 is the page's own set.
+/* Unlockable levels for short quizzes. Level 1 is the page's own set.
    A level opens when you get 60% on the one before; best scores stay on this device. */
 (function(root){
   'use strict';
-  function init({id,bank,more}){
+  function init({id,bank,more,row:make,onLevel}){
     const doc=root.document, start=doc.querySelector('button[onclick^="start"]');
     if(!start||!Array.isArray(bank)||!bank.length)return;
     const sample=bank[0], pick=keys=>keys.find(k=>k in sample);
-    const qk=pick(['question','q','plot']), ok=pick(['options','a']), ak=pick(['correct','answer','c']), size=bank.length;
-    if(!qk||!ok||ak===undefined)return;
-    const levels=[bank.slice(),...more.map(set=>set.map(([q,right,w1,w2,w3,note])=>{
+    const qk=pick(['question','q','plot','riddle','scenario']), ok=pick(['options','a']), ak=pick(['correct','answer','c']);
+    if(!make&&(!qk||!ok||ak===undefined))return;
+    const levels=[bank.slice(),...more.map(set=>set.map(make||(([q,right,w1,w2,w3,note])=>{
       const options=[right,w1,w2,w3].map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
       return {[qk]:q,[ok]:options,[ak]:options.indexOf(right),...('note' in sample?{note:note||''}:{})};
-    }))];
+    })))];
     const KEY='qr_levels_'+id;
     let best=[];
     try{const saved=JSON.parse(root.localStorage.getItem(KEY));if(Array.isArray(saved))best=saved;}catch{}
@@ -21,7 +21,7 @@
     let current=0;
     while(current<levels.length-1&&passed(current))current++;
     const row=doc.createElement('div');row.className='qr-levels';row.setAttribute('role','group');row.setAttribute('aria-label','Choose a level');
-    function choose(i){current=i;bank.splice(0,bank.length,...levels[i]);draw();}
+    function choose(i){current=i;bank.splice(0,bank.length,...levels[i]);onLevel?.(levels[i]);draw();}
     function draw(){
       row.replaceChildren(...levels.map((set,i)=>{
         const b=doc.createElement('button');b.type='button';b.disabled=!open(i);b.setAttribute('aria-pressed',String(i===current));
@@ -39,7 +39,7 @@
     start.parentNode.insertBefore(row,start);
     root.addEventListener('realm:result',e=>{
       const {score,total}=e.detail;
-      if(total!==size)return;
+      if(total!==levels[current].length)return;
       const was=open(current+1)||current+1>=levels.length;
       best[current]=Math.max(best[current]||0,score);
       try{root.localStorage.setItem(KEY,JSON.stringify(best));}catch{}

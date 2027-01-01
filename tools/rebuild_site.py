@@ -347,6 +347,7 @@ def related_for(name):
     return '<nav class="r-related" aria-label="Explore more games"><h2>Something else to try</h2>'+''.join(f'<a href="/{escape(url,quote=True)}">{escape(title)}</a>' for url,title in links)+'</nav>'
 
 def normalize_archive():
+    page_meta=json.loads((ROOT/'site/page-meta.json').read_text(encoding='utf-8'))
     removed=0
     game_notes=json.loads((ROOT/'site/game-notes.json').read_text(encoding='utf-8'))
     for p in sorted(ROOT.rglob('*.html')):
@@ -391,11 +392,16 @@ def normalize_archive():
         title_match=re.search(r'<title[^>]*>(.*?)</title>',text,re.S|re.I)
         title=unescape(re.sub('<[^>]+>','',title_match[1])).strip() if title_match else p.stem.replace('-',' ').title()+' | TheQuizRealm'
         title=re.sub(r'\s*[•|]\s*TheQuizRealm.*$',' | TheQuizRealm',title,flags=re.I)
-        desc_match=re.search(r'<meta\b(?=[^>]*\bname=[\"\']description[\"\'])(?=[^>]*\bcontent=[\"\']([^\"\']*)[\"\'])[^>]*>',text,re.I)
-        desc=unescape(desc_match[1]) if desc_match else f'Explore {p.stem.replace("-"," ")} on TheQuizRealm. Play in your browser and discover related games and collections.'
+        # The closing quote must match the opening one, or an apostrophe cuts the text short.
+        desc_match=re.search(r'<meta\b(?=[^>]*\bname=[\"\']description[\"\'])(?=[^>]*\bcontent=([\"\'])(.*?)\1)[^>]*>',text,re.I|re.S)
+        desc=unescape(desc_match[2]) if desc_match else f'Explore {p.stem.replace("-"," ")} on TheQuizRealm. Play in your browser and discover related games and collections.'
         if name in game_notes:
             title=game_notes[name].get('pageTitle',title)
             desc=game_notes[name].get('description',desc)
+        title=page_meta.get(name,{}).get('title',title)
+        desc=page_meta.get(name,{}).get('description',desc)
+        # Search results cut long titles, so drop the brand when it does not fit.
+        if len(title)>65:title=re.sub(r'\s*\|\s*TheQuizRealm$','',title)
         # One clear set of search/social metadata; remove stale or invented structured data.
         head_match=re.search(r'<head[^>]*>(.*?)</head>',text,re.S|re.I)
         if head_match:

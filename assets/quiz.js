@@ -21,7 +21,14 @@
   ]).get(subject.toLowerCase());
   const registry=window.RealmRounds;
   subject=registry.resolve(subject)||'unknown';
-  const pool=daily?registry.round(DAILY_BANK,{random}):registry.get(subject,difficulty,random);
+  // Shuffle the whole bank once per cycle and take the next ten each day, so nothing repeats until it runs out.
+  function dailySet(){
+    const day=Math.floor(Date.parse(new Date().toISOString().slice(0,10))/864e5),days=Math.floor(DAILY_BANK.length/10),order=DAILY_BANK.slice();
+    let s=Math.imul(Math.floor(day/days)+1,2654435761)>>>0;
+    for(let i=order.length-1;i>0;i--){s=(Math.imul(s,1664525)+1013904223)>>>0;const j=Math.floor(s/4294967296*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+    const at=day%days*10;return order.slice(at,at+10);
+  }
+  const pool=daily?registry.round(dailySet(),{random}):registry.get(subject,difficulty,random);
   const questions=pool.map(q=>({question:q.question,
     answers:q.options.map((text,i)=>({text,correct:i===q.correctIndex})),
     explanation:q.explanation||q.explain||null}));
