@@ -3,7 +3,7 @@ window.Story = (() => {
 const E = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem('elsewhen.' + k)) ?? d; } catch { return d; } };
 const set = (k, v) => { try { localStorage.setItem('elsewhen.' + k, JSON.stringify(v)); } catch {} };
-const ICON = {Politics:'M4 20h16M6 20V9m4 11V9m4 11V9m4 11V9M3 9l9-5 9 5z', Borders:'M5 3v18M5 4h12l-2 4 2 4H5', Economy:'M4 19V5m0 14h16M8 16v-5m4 5V8m4 8v-3', Religion:'M12 3v18M7 8h10', Cities:'M3 21h18M5 21V9l6-4v16m0-10h8v10', 'Daily life':'M12 12a4 4 0 100-8 4 4 0 000 8zm-8 9a8 8 0 0116 0'};
+const ICON = {Politics:'M4 20h16M6 20V9m4 11V9m4 11V9m4 11V9M3 9l9-5 9 5z', Borders:'M5 3v18M5 4h12l-2 4 2 4H5', Economy:'M4 19V5m0 14h16M8 16v-5m4 5V8m4 8v-3', Religion:'M12 3v18M7 8h10', Cities:'M3 21h18M5 21V9l6-4v16m0-10h8v10', Technology:'M9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3M6 6h12v12H6z', Rights:'M7 11V8a5 5 0 0110 0v3M5 11h14v10H5z', 'Daily life':'M12 12a4 4 0 100-8 4 4 0 000 8zm-8 9a8 8 0 0116 0'};
 const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k] || ICON.Politics}"/></svg>`;
 const miller = lat => StoryMap.miller(lat);
 const S = () => window.STORY;
@@ -31,7 +31,8 @@ function draw() {
     selected, moving, avoid: dots.map(d => [d.lat, d.lon]), names: root.dataset.view === 'choose' || faiths ? dots : [],
     mark: mode === 'faith-their' ? n => faithOf(n, true) !== faithOf(n, false) : null, faith: faiths ? n => S().faiths.colours[faithOf(n, mode === 'faith-their')] : null
   });
-  for (const d of dots) d.el.style.transform = `translate(${(d.lon - cam.x) * cam.k + w / 2}px,${(-miller(d.lat) - cam.y) * cam.k + h / 2}px)`;
+  const vy = StoryMap.clampY(cam, h);
+  for (const d of dots) d.el.style.transform = `translate(${(d.lon - cam.x) * cam.k + w / 2}px,${(-miller(d.lat) - vy) * cam.k + h / 2}px)`;
   const sw = root.querySelector('.scompare'); sw.hidden = mode !== 'their';
   sw.textContent = ours ? 'Showing our borders' : 'Show our borders'; sw.setAttribute('aria-pressed', ours);
 }
@@ -71,9 +72,12 @@ function go(a, v) {
   if (a === 'sector') return sector(n[0], n[1]);
   if (a === 'quiz') return quiz(n[0], n[1] || 0, n[2] || 0);
   if (a === 'faith') return faith(n[0]);
+  if (a === 'cast') return cast();
+  if (a === 'ending') return ending();
 }
 addEventListener('popstate', e => {
-  if (!root) return;
+  /* skip entries left behind after the story was closed */
+  if (!root) { if (e.state?.elsewhen) history.back(); return; }
   const step = e.state?.elsewhen;
   trail = step ? `${step[0]}|${step[1]}` : null;
   if (step) return go(step[0], step[1]);
@@ -83,7 +87,16 @@ const seeCountry = i => { visited[S().countries[i].id] = true; set('visited', vi
 const looked = {};
 /* ---------- one life: a person, their papers and what each choice does to them ---------- */
 const J = () => window.JOURNEY;
-const life = () => get('journey', null);
+const life = () => {
+  const l = get('journey', null);
+  return l && J().people.some(p => p.id === l.id) && Array.isArray(l.m) && l.m.length === 4 && l.m.every(Number.isFinite) && l.choices && typeof l.choices === 'object' ? l : null;
+};
+const route = l => J().routes[l.id];
+const Q = (j, l) => j.by?.[l.id] || j.choice;
+const nextStop = l => l.over ? null : route(l).find(id => l.choices[id] === undefined) ?? null;
+const indexOf = id => S().countries.findIndex(c => c.id === id);
+/* which answer is shown first differs from person to person and place to place */
+const order = (l, id) => ((l.id.length * 7 + id.length + id.charCodeAt(0)) % 2 ? [1, 0] : [0, 1]);
 const who = l => J().people.findIndex(p => p.id === l.id);
 const clamp = v => Math.max(0, Math.min(10, v));
 const made = l => Object.keys(l.choices).length;
@@ -109,43 +122,55 @@ function become(i) {
 function chapterCard(i) {
   const l = life(), c = S().countries[i], j = l && J().countries[c.id];
   if (!j) return l ? '' : '<button class="slink" data-s="cast">Travel as someone who lives here</button>';
-  const k = l.choices[c.id], q = j.choice;
-  return `<section class="mine"><p class="syear">At the border</p><p>${E(j.arrive[who(l)])}</p>
+  const k = l.choices[c.id], q = Q(j, l);
+  if (l.over && k === undefined) return '<section class="mine"><p class="slead">Your journey has ended.</p><button class="swide" data-s="ending">See your life</button></section>';
+  const echo = J().echoes.find(e => e[0] !== c.id && l.choices[e[0]] === e[1]);
+  const poor = n => l.m[0] + q[1][n][1][0] < 0 && l.m[0] + q[1][1 - n][1][0] >= 0;
+  return `<section class="mine"><p class="syear">At the border${route(l).includes(c.id) ? ` · stop ${route(l).indexOf(c.id) + 1} of ${route(l).length}` : ''}</p>
+  <p>${l.m[2] <= 3 ? '<b>Your name is on a list. They hold you for a day.</b> ' : ''}${E(j.arrive[who(l)])}${echo ? ' ' + E(echo[2]) : ''}</p>
   <h3>Your choice</h3><p class="slead">${E(q[0])}</p>
-  ${k === undefined ? q[1].map((o, n) => `<button class="sopt" data-s="decide" data-v="${i}.${n}">${E(o[0])}</button>`).join('')
-    : `<p class="chose">You chose: <b>${E(q[1][k][0])}</b></p><p>${E(q[1][k][2])}</p>`}
+  ${k === undefined ? order(l, c.id).map(n => `<button class="sopt" data-s="decide" data-v="${i}.${n}" ${poor(n) ? 'disabled' : ''}>${E(q[1][n][0])}${poor(n) ? ' (you cannot afford this)' : ''}</button>`).join('')
+    : `<p class="chose">You chose: <b>${E(q[1][k][0])}</b></p><p>${E(q[1][k][2])}</p>${onward(l)}`}
   <div class="mm">${meters(l)}</div></section>`;
+}
+function onward(l) {
+  const id = nextStop(l);
+  return id ? `<button class="primary swide" data-s="country" data-v="${indexOf(id)}">Next border: ${E(S().countries[indexOf(id)].name)}</button>` : '<button class="primary swide" data-s="ending">See your life</button>';
 }
 function decide(i, n) {
   const l = life(), c = S().countries[i];
-  if (!l || l.choices[c.id] !== undefined) return;
-  const before = [...l.m], o = J().countries[c.id].choice[1][n];
-  l.m = l.m.map((v, k) => clamp(v + o[1][k])); l.choices[c.id] = n; set('journey', l); seeCountry(i);
-  navigator.vibrate?.(25);
+  if (!l || l.over || l.choices[c.id] !== undefined) return;
+  const before = [...l.m], q = Q(J().countries[c.id], l), o = q[1][n];
+  l.m = l.m.map((v, k) => clamp(v + o[1][k])); l.choices[c.id] = n;
+  if (l.m[2] === 0) l.over = 'taken';
+  set('journey', l); seeCountry(i);
+  navigator.vibrate?.(l.over ? [80, 60, 80] : 25);
   const el = root.querySelector('.mine');
   el.querySelectorAll('.sopt').forEach(b => b.remove());
   el.querySelector('.mm').innerHTML = meters(l, before);
   el.querySelector('.slead').insertAdjacentHTML('afterend', `<p class="chose">You chose: <b>${E(o[0])}</b></p><p class="after">${E(o[2])}</p>
-    <div class="stamp">STAMPED · ${made(l)} of 10</div>${made(l) >= 5 ? '<button class="swide" data-s="ending">End your journey</button>' : ''}`);
+    <div class="stamp">STAMPED · ${made(l)}</div>${l.over ? '<p class="gwarn">Your papers are taken at the next border. The journey ends here.</p>' : ''}${onward(l)}`);
 }
-/* the life you ended up with, in one card */
+/* the life you ended up with, judged by how far it moved from where it began */
 function verdict(l) {
-  const [money, freedom, safety, conscience] = l.m;
-  if (conscience >= 8 && safety <= 3) return 'You did what you thought right, and you are being watched for it.';
-  if (conscience >= 8) return 'You can look anyone in the eye, and you got away with it. This time.';
-  if (money >= 8 && conscience <= 4) return 'You are comfortable. Someone else is paying for it.';
-  if (freedom >= 7) return 'You moved the line a little. Others will move it further.';
-  if (safety >= 8) return 'You are safe, and the world is exactly as you found it.';
-  return 'You got through. Most people here say that is enough.';
+  const d = l.m.map((v, k) => v - J().people[who(l)].start[k]);
+  if (l.over) return 'Your papers were taken at a border. Others will have to finish the journey.';
+  if (l.m[2] <= 1) return 'They know your name at every border now. You would not take any of it back, on most days.';
+  if (d[3] >= 3 && d[0] <= -3) return 'You kept your word and spent nearly everything doing it.';
+  if (d[0] >= 3 && d[3] < 0) return 'You went home richer. There are two or three faces you try not to remember.';
+  if (d[1] >= 4) return 'Something is possible at home that was not possible before. Other people will pay for part of it.';
+  if (d[2] >= 2) return 'You got home safe. Nothing there had changed, and you had been careful that it would not.';
+  return 'You gave a little and took a little, and came home someone your old friends still recognise.';
 }
 function ending() {
   const l = life(); if (!l) return choose();
   const p = J().people[who(l)];
   selected = null; mode = 'their'; setDots([]); fly(30, 25, 2.4);
-  const lines = S().countries.filter(c => l.choices[c.id] !== undefined).map(c => `<li><b>${E(c.name)}</b> ${E(J().countries[c.id].choice[1][l.choices[c.id]][0])}</li>`).join('');
+  const lines = S().countries.filter(c => l.choices[c.id] !== undefined).map(c => `<li><b>${E(c.name)}</b> ${E(Q(J().countries[c.id], l)[1][l.choices[c.id]][0])}</li>`).join('');
   page(`<div class="endcard">${img(p.picture, p.name, 'shero')}<small>${E(p.papers)} · ${E(p.home)} · 2026</small><h1>${E(p.name)}</h1><p class="slead">${E(verdict(l))}</p>${meters(l)}</div>
   <button class="primary swide" data-s="share">Save or share this life</button>
   <h3>What you did</h3><ul class="did">${lines}</ul>
+  <h3>Lives you have not lived</h3>${J().people.filter(x => x.id !== l.id).map(x => `<div class="person">${img(x.picture, x.name)}<span><small>${E(x.papers)}</small><b>${E(x.name)}</b><em>${E(x.bio)}</em></span></div>`).join('')}
   <button class="swide" data-s="again">Live another life</button><button class="swide" data-s="choose">Back to the map</button>`, 'quiz');
 }
 /* draws the card as a picture the player can keep */
@@ -154,18 +179,18 @@ function share() {
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
   const x = c.getContext('2d'), photo = new Image();
   const wrap = (text, y, size, colour, weight = 400) => {
-    x.font = `${weight} ${size}px Georgia, serif`; x.fillStyle = colour;
+    x.font = `${weight} ${size}px Fraunces, Georgia, serif`; x.fillStyle = colour;
     let line = '';
     for (const word of text.split(' ')) { if (x.measureText(line + word).width > 960) { x.fillText(line, 60, y); line = ''; y += size * 1.35; } line += word + ' '; }
     x.fillText(line, 60, y); return y + size * 1.35;
   };
   const finish = () => {
-    x.fillStyle = '#0a1830'; x.fillRect(0, photo.width ? 620 : 0, 1080, 1350);
+    x.fillStyle = '#5a1f2a'; x.fillRect(0, photo.width ? 620 : 0, 1080, 1350);
     let y = wrap(`${p.papers} · ${p.home} · 2026`, 690, 32, '#8fd3ff');
     y = wrap(p.name, y + 34, 70, '#ffffff', 700);
     y = wrap(verdict(l), y + 6, 38, '#dbe8f5') + 10;
-    J().meters.forEach((m, i) => { x.font = '30px Georgia, serif'; x.fillStyle = '#a9c3dc'; x.fillText(m, 60, y + i * 64); x.fillStyle = '#ffffff22'; x.fillRect(300, y - 22 + i * 64, 640, 24); x.fillStyle = '#ff5c8a'; x.fillRect(300, y - 22 + i * 64, 64 * l.m[i], 24); x.fillStyle = '#fff'; x.fillText(l.m[i], 970, y + i * 64); });
-    x.font = '30px Georgia, serif'; x.fillStyle = '#ffd9a0'; x.fillText('Elsewhen · Germany wins the Great War · thequizrealm.com/elsewhen', 60, 1305);
+    J().meters.forEach((m, i) => { x.font = '30px "Hanken Grotesk", Georgia, serif'; x.fillStyle = '#a9c3dc'; x.fillText(m, 60, y + i * 64); x.fillStyle = '#ffffff22'; x.fillRect(300, y - 22 + i * 64, 640, 24); x.fillStyle = '#ff5c8a'; x.fillRect(300, y - 22 + i * 64, 64 * l.m[i], 24); x.fillStyle = '#fff'; x.fillText(l.m[i], 970, y + i * 64); });
+    x.font = '30px "Hanken Grotesk", Georgia, serif'; x.fillStyle = '#ffd9a0'; x.fillText('Elsewhen · Germany wins the Great War · thequizrealm.com/elsewhen', 60, 1305);
     c.toBlob(async blob => {
       const file = new File([blob], 'my-elsewhen-life.png', {type: 'image/png'});
       if (navigator.canShare?.({files: [file]})) { try { await navigator.share({files: [file], title: 'My life in Elsewhen'}); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -200,7 +225,7 @@ function choose() {
   const all = done === S().countries.length;
   const l = life();
   page(`${l ? passportCard(l) : '<button class="sfeature" data-s="cast"><b>Live one life here</b><span>Pick a person and see what their papers allow.</span></button>'}
-  ${l && made(l) >= 5 ? `<button class="primary swide" data-s="ending">End your journey (${made(l)} of 10)</button>` : ''}
+  ${l ? onward(l) : ''}
   <h2>${all ? 'Passport full' : 'Where do you want to go?'}</h2>
   <div class="stamps" aria-label="${done} of ${S().countries.length} visited">${S().countries.map(c => `<i class="${visited[c.id] ? 'on' : ''}" title="${E(c.name)}">${visited[c.id] ? E(c.name.slice(0, 2).toUpperCase()) : ''}</i>`).join('')}</div>
   <p class="smut">${all ? 'You have seen all ten. Now compare the faiths, or face the Border Pass.' : `${done} of ${S().countries.length} stamped. Read three sectors or finish the questions to earn a stamp.`}</p>
@@ -216,12 +241,13 @@ function country(i) {
   fly(c.at[0], c.at[1], ['Russia', 'India'].includes(c.name) ? 3.4 : ['Belgium', 'Syria'].includes(c.name) ? 9 : c.name === 'Central Africa' ? 4.5 : 6.5);
   preload(c.sectors.map(s => s[1]));
   page(`<button class="sback" data-s="choose">‹ All countries</button>
+  ${life() ? chapterCard(i) : ''}
   <div class="shead">${img(c.cover, c.name, 'shero')}<div><small>${E(c.ruled)}</small><h1>${E(c.name)}</h1></div></div>
   <p class="slead">${E(c.lead)}</p>
-  ${chapterCard(i)}
   <div class="sstats">${c.stats.map(s => `<div><b>${E(s[1])}</b><small>${E(s[0])}</small></div>`).join('')}</div>
+  ${life() ? '' : chapterCard(i)}
   <h3>Choose what to look at</h3>
-  <div class="sgrid">${c.sectors.map((s, k) => `<button class="stile" data-s="sector" data-v="${i}.${k}">${img(s[1], s[2])}<span>${icon(s[0])}<b>${E(s[0])}</b><small>${E(s[2])}</small></span></button>`).join('')}</div>
+  <div class="sgrid">${c.sectors.map((s, k) => `<button class="stile" data-s="sector" data-v="${i}.${k}">${c.sectors.findIndex(x => x[1] === s[1]) === k && s[1] !== c.cover ? img(s[1], s[2]) : `<div class="noimg">${icon(s[0])}</div>`}<span>${icon(s[0])}<b>${E(s[0])}</b><small>${E(s[2])}</small></span></button>`).join('')}</div>
   <button class="primary swide" data-s="quiz" data-v="${i}">Test and discuss</button>`, 'country');
 }
 function sector(i, k) {
@@ -275,6 +301,7 @@ function faith(which) {
 function note(i) {
   const n = S().faiths.notes[i];
   fly(n[1][0], n[1][1], 6);
+  root.querySelectorAll('.sopt').forEach(x => x.classList.toggle('on', x.dataset.v === String(i)));
   root.querySelector('.snote').innerHTML = `<div class="scard"><h3>${E(n[0])}</h3><p>${E(n[2])}</p></div>`;
   root.querySelector('.spage').scrollTo({top: 0, behavior: 'smooth'});
 }
@@ -286,7 +313,8 @@ function onClick(e) {
   if (a === 'worlds') { close(); return hooks.worlds(); }
   if (a === 'archive') { close(); return hooks.archive(); }
   if (a === 'mission') { close(); return hooks.mission(); }
-  if (['choose', 'country', 'sector', 'faith'].includes(a)) remember(a, b.dataset.v ?? '');
+  if (['choose', 'country', 'sector', 'faith', 'opening', 'cast', 'ending'].includes(a)) remember(a, b.dataset.v ?? '');
+  if (a === 'restart') remember('opening', 0);
   if (a === 'quiz' && !v[1]) remember(a, b.dataset.v);
   if (a === 'restart') return opening(0);
   if (a === 'sound') { document.getElementById('soundBtn').click(); b.textContent = document.getElementById('soundBtn').textContent; return; }
@@ -328,14 +356,14 @@ function open(w, h) {
     if (root.dataset.view !== 'choose') return;
     const x = cam.x + (e.offsetX - cv.clientWidth / 2) / cam.k, y = cam.y + (e.offsetY - cv.clientHeight / 2) / cam.k;
     const name = StoryMap.hit(g, x, y), i = name ? S().countries.findIndex(c => c.id === name) : -1;
-    if (i >= 0) country(i);
+    if (i >= 0) { remember('country', i); country(i); }
   });
   let across = 0;
   /* keep the same view when the phone is turned */
   open.ro = new ResizeObserver(() => { const s = scaleFor(1); if (across && s) cam.k *= s / across; across = s; redraw(); });
   open.ro.observe(cv);
   trail = 'choose|'; history.pushState({elsewhen: ['choose', '']}, '');
-  visited && Object.keys(visited).length ? choose() : opening(0);
+  Object.keys(visited || {}).length || life() || get('pass', {}).began ? choose() : opening(0);
 }
 function close() {
   if (!root) return;

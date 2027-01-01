@@ -125,9 +125,14 @@ function brief() {
 function pick(wave) {
   cur = null; Globe.unlock();
   if (S.done) return end();
+  if (S.seals <= 0) return revoked();
   if (S.sector >= SECTORS.length) return finale();
   const sec = sector(), left = sec.cases.filter(([id]) => !(id in S.solved));
-  if (!left.length) return gate();
+  if (!left.length) {
+    /* a region already cleared is never paid for twice */
+    if (S.gates > S.sector) { if (S.sector < 2) { S.sector++; S.slips = 0; save(); hud(); return pick(); } S.sector = 3; save(); return finale(); }
+    return gate();
+  }
   beacons(); if (!wave) focusView(...sec.view);
   sheet(`<p class="gkicker">Region ${S.sector + 1} of 3</p><h2>${E(sec.name)}</h2>
   <div class="gprog">${sec.cases.map(([id]) => `<i class="${id in S.solved ? (S.solved[id] ? 'ok' : 'no') : ''}"></i>`).join('')}</div>
@@ -151,6 +156,7 @@ function caseSheet() {
 function answer(i, btn) {
   if (!cur || cur.locked) return;
   cur.locked = true;
+  root.querySelectorAll('.gsheet button').forEach(b => b.disabled = true);
   const right = cur.options[i][0], id = cur.id, c = cases[id], [lat, lon] = at(id), from = S.score;
   let gained = 0, lost = false;
   S.solved[id] = right;
@@ -217,7 +223,7 @@ function link(i, btn) {
 function reward() {
   const sec = sector(), a = world.artifacts[sec.art], img = window.Deep.artifact(world, sec.art) || '';
   sheet(`<p class="gkicker">Checkpoint cleared +300</p><h2>${S.sector < 2 ? `Passport upgraded to Class ${['B', 'A'][S.sector]}` : 'Class A confirmed'}</h2>
-  <div class="gflip"><div>${img}</div></div><p class="lead">${E(a[4])}</p><p class="mut">Added to your museum.</p>
+  <div class="gflip"><div>${img}</div></div><p class="lead">${E(a[4])}</p>
   <button class="primary big" data-g="onward">${S.sector < 2 ? 'Cross to the next region' : 'Go to Leopoldstadt'}</button>`, 'reward');
   sfx('stamp'); sfx('good');
 }
@@ -290,6 +296,7 @@ function open(w, h) {
   cases = {media: D.media};
   D.impact.forEach(([, list]) => list.forEach(x => cases[x[0]] = {title: x[1], verdict: x[2], conf: x[3], real: x[4], here: x[5]}));
   S = {...fresh(), ...store.get('pass', {})};
+  if (!S.solved || typeof S.solved !== 'object') S = fresh();
   root = document.createElement('div'); root.id = 'game';
   root.innerHTML = '<div class="ghud"></div><section class="gsheet" aria-live="polite"></section>';
   document.getElementById('stage').append(root);

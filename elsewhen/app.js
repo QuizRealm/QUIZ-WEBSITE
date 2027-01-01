@@ -89,7 +89,7 @@ function playEras() {
   timelineBar();
 }
 addEventListener('keydown', e => {
-  if (!world || game || /^(INPUT|TEXTAREA)$/.test(e.target.tagName) || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+  if (!world || game || Game.active() || document.querySelector('#story,#atlas,#cinema,#trailer') || /^(INPUT|TEXTAREA)$/.test(e.target.tagName) || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
   const n = stops().length; if (!n) return;
   stopEras(); showEra(Math.max(0, Math.min(n - 1, (era < 0 ? n - 1 : era) + (e.key === 'ArrowLeft' ? -1 : 1))));
 });
@@ -294,7 +294,7 @@ function artifacts() {
   <div id="story"></div><div class="arts">${world.artifacts.map((a, i) => artHTML(world, a, open[i], i)).join('')}</div>`);
 }
 function museum() {
-  Game.close(); stopEras(); era = -1; $('timeline').hidden = true;
+  Globe.unlock(); Game.close(); stopEras(); era = -1; $('timeline').hidden = true;
   if (game) game = null;
   const visited = [...curated, ...shared].filter(w => progress[w.id]);
   endReelSilently(); $('tabs').hidden = true; world = null; real = false; $('viewSwitch').hidden = true; $('crumb').textContent = 'Museum'; Globe.setPick(explorePick); drawGlobe();
@@ -516,7 +516,7 @@ function story() {
   Story.open(world, {
     worlds: home,
     mission,
-    archive: () => { tab = 'overview'; render(); }
+    archive: () => { tab = 'overview'; real = false; $('viewSwitch').hidden = false; $('vAlt').classList.add('on'); $('vReal').classList.remove('on'); Globe.setPick(explorePick); drawGlobe(); Globe.fly(world.focus[0], world.focus[1], 2.8); render(); }
   });
 }
 
@@ -527,7 +527,7 @@ function mission() {
     frame: el => Globe.frame(el),
     worlds: home,
     story,
-    archive: () => { tab = 'overview'; $('viewSwitch').hidden = false; Globe.setPick(explorePick); drawGlobe(); Globe.fly(world.focus[0], world.focus[1], 2.8); render(); },
+    archive: () => { tab = 'overview'; real = false; $('viewSwitch').hidden = false; $('vAlt').classList.add('on'); $('vReal').classList.remove('on'); Globe.setPick(explorePick); drawGlobe(); Globe.fly(world.focus[0], world.focus[1], 2.8); render(); },
     best: points => { const p = prog(world.id); p.best = Math.max(p.best, points); save(); refreshCount(); }
   });
 }

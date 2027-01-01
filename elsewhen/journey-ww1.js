@@ -5,9 +5,9 @@ meters: ['Money', 'Freedom', 'Safety', 'Conscience'],
 people: [
  {id:'leyla', name:'Leyla Haddad', picture:'person-0', papers:'Ottoman citizen', home:'Damascus', start:[7,7,7,5],
   bio:'A rail minister with a good office, a government that wants her quiet and a province that wants its oil money.'},
- {id:'pieter', name:'Pieter Vandamme', picture:'person-1', papers:'Associate', home:'Ghent', start:[4,4,5,6],
+ {id:'pieter', name:'Pieter Vandamme', picture:'person-1', papers:'Associate', home:'Ghent', start:[4,4,7,6],
   bio:'A tram mechanic who prints ballot papers at night. Arrested twice. A third time would end his work permit.'},
- {id:'joseph', name:'Joseph Mbala', picture:'person-3', papers:'Colonial subject', home:'Kinshasa', start:[2,2,3,7],
+ {id:'joseph', name:'Joseph Mbala', picture:'person-3', papers:'Colonial subject', home:'Kinshasa', start:[3,2,7,7],
   bio:'A signalman who taught himself law by post. The strike he leads has stopped the copper trains.'}
 ],
 countries: {
@@ -33,3 +33,23 @@ countries: {
  choice:['Students ask you to sign a public letter demanding full independence.',[['Sign',[0,2,-2,2],'Your signature is read aloud. It travels further than you will.'],['Politely refuse',[0,-1,1,-1],'They thank you and move to the next person.']]]}
 }
 };
+
+/* Round 3: a six border route each, ending at home; choices where both sides cost someone; effects [money, freedom, safety, conscience] */
+Object.assign(window.JOURNEY, {
+ routes: {leyla:['Germany','Russia','Ukraine','India','Turkey','Syria'], pieter:['Germany','Poland','Russia','Ukraine','France','Belgium'], joseph:['Belgium','France','Germany','India','Turkey','Dem. Rep. Congo']},
+ echoes: [['Belgium',0,'The guard has a photograph of you with papers under your arm.'], ['Germany',0,'A docker has seen your name under the copper statement. He will not take your bag.'], ['Turkey',1,'A porter shows you your photograph, folded in his cap. He waves you through.'], ['Russia',0,'A policeman asks how you know the woman you vouched for.']]
+});
+(() => {
+const C = window.JOURNEY.countries, set = (k, c, by) => { C[k].choice = c; if (by) C[k].by = by; };
+set('Germany', ["A Berlin firm offers a year's pay to sign a statement that its copper is freely mined. People at home need money this month.", [['Sign',[3,0,1,-3],'The money arrives on Friday. In March your name is printed beside a photograph of the mine.'], ['Refuse',[-2,0,-1,2],'A clerk writes "uncooperative" in your file. Someone else signs by lunch.']]]);
+set('Belgium', ['A woman with a child asks you to take her ballot papers through the checkpoint. If she is caught with them, she may lose the child.', [['Take the papers',[0,1,-3,2],'The guard lifts the top sheet, looks at you, and puts it back. You will never know why.'], ['Walk beside her and leave them behind',[0,-1,1,0],'You both get through. The bundle stays under a tram seat. A street votes without it.']]],
+ {pieter:['Your own ballot papers are in the bag. One more arrest ends your work permit. Your neighbour, never arrested, mother of two, offers to carry them.', [['Let her carry them',[0,2,1,-3],'She gets through. At her door she asks if you would have done the same for her.'], ['Carry them yourself',[-2,2,-3,1],'A policeman opens the bag, reads one paper and keeps it. "Go home," he says. "Tonight."']]]});
+set('France', ['A bread queue wants to hear that the war should be fought again. A man with a notebook is listening.', [['Tell them what they want',[2,1,-1,-3],'They buy you a meal. Two boys ask where they can enlist.'], ['Tell them it would bury their sons',[-1,0,-2,2],'A bottle breaks near your head. One mother walks you to the station.']]]);
+set('Poland', ["A family asks for help reclaiming their farm. The man living there is a settler's grandson with three children, all born in that house.", [['File the claim',[-2,1,-1,1],'The claim is stamped "received". The youngest child watches you from the window.'], ['Arrange a payment instead',[1,0,1,-2],'The settler pays you a fee. The family takes the money and thanks neither of you.']]]);
+set('Ukraine', ['A broker sells grain cheaply. A village says it was taken from their barns. People at home are hungry.', [["Buy the broker's grain",[2,0,1,-3],'It arrives in nine days. One sack has a child\'s name stitched inside.'], ['Buy half as much from the village',[-3,0,0,2],'Half your people eat. The broker remembers your face.']]]);
+set('Russia', ['An engineer asks you to be her guarantor. She admits she once informed for the police to keep her job.', [['Sign for her',[0,1,-3,2],'She crosses on Tuesday. Your name now sits beside hers in two police files.'], ['Refuse',[0,0,1,-2],'She folds the form very small and puts it back in her coat.']]]);
+set('Turkey', ['Armenian mourners are walking into a police line. A photographer pushes a roll of film into your hand.', [['Stay and stand with them',[0,1,-3,3],'An old woman takes your arm. The police photograph you both.'], ['Leave now and get the film out',[-1,2,-2,1],'The picture runs in nine countries. The mourners only saw you leave.']]]);
+set('India', ['Students ask you to sign for full independence. An older organiser warns that London will use a foreign name to call the movement foreign.', [['Sign',[0,2,-2,0],'London quotes your name to call the movement foreign. The students quote it too.'], ['Decline and pay a lawyer',[-2,0,0,2],'Your name appears nowhere. Eleven arrested students have someone to speak for them.']]]);
+C.Syria.by = {leyla:['The oil vote is tied. Istanbul will lay the Aleppo line, the one you have wanted for nine years, if you vote no.', [['Take the railway',[2,-3,2,-1],'The first rails arrive in spring. The oil law will not come back for twenty years.'], ['Vote to share the oil',[-2,3,-2,1],'It passes by one. Your plans for Aleppo go into a drawer.']]]};
+C['Dem. Rep. Congo'].by = {joseph:['The company will pay every striker today and take them all back. All except you and two others.', [['Accept and walk away',[-2,-2,2,2],'The trains move by evening. Men who followed you look at the ground as you pass.'], ['Refuse the offer',[-1,3,-3,-1],'The strike holds. A child in your lodging is taken to the mission clinic.']]]};
+})();

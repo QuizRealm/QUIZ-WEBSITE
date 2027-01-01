@@ -75,17 +75,24 @@ function load(ready) {
     if (t) (window.requestIdleCallback || (f => setTimeout(f, 200)))(() => { fine = build(t); onReady(); });
   }).catch(() => {});
 }
+/* keeps the map from sliding off the top or bottom of its frame */
+function clampY(view, h) {
+  const half = h / (2 * view.k), lo = -TOP + half, hi = -BOTTOM - half;
+  return lo > hi ? (-TOP - BOTTOM) / 2 : Math.max(lo, Math.min(hi, view.y));
+}
 /* view: {x, y, k} in map units, w and h in CSS pixels */
 function draw(g, view, w, h, dpr, {polities, selected, moving, faith, mark, names = [], avoid = []}) {
-  const layer = !moving && fine && view.k > w / 130 ? fine : coarse, set = lines(layer, polities), {k} = view;
+  view = {...view, y: clampY(view, h)};
+  const layer = !moving && fine && view.k > w / 130 ? fine : coarse, set = lines(layer, polities), {k} = view, t = Math.min(1, Math.max(.45, k / 7));
   const sx = x => (x - view.x) * k + w / 2, sy = y => (y - view.y) * k + h / 2;
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.fillStyle = '#06101f'; g.fillRect(0, 0, w * dpr, h * dpr);
   g.setTransform(k * dpr, 0, 0, k * dpr, (w / 2 - view.x * k) * dpr, (h / 2 - view.y * k) * dpr);
   if (base) g.drawImage(base, -180, -TOP, 360, TOP - BOTTOM);
+  if (faith) { g.fillStyle = '#06101fb3'; g.fillRect(-180, -TOP, 360, TOP - BOTTOM); }
   const px = v => v / k;
   g.lineJoin = g.lineCap = 'round';
-  g.strokeStyle = '#4fc3ff30'; g.lineWidth = px(7); g.stroke(set.coast);
+  g.strokeStyle = '#4fc3ff30'; g.lineWidth = px(7 * t); g.stroke(set.coast);
   for (const s of layer.shapes) {
     const p = set.owner[s.name];
     const fill = faith ? faith(s.name) + 'c8' : p ? p.color + (selected && s.name !== selected ? '73' : 'a6') : selected && s.name !== selected ? '#06101f8c' : base ? '#06101f30' : '#1d3049';
@@ -95,8 +102,11 @@ function draw(g, view, w, h, dpr, {polities, selected, moving, faith, mark, name
   g.strokeStyle = '#ffffff55'; g.lineWidth = px(.8); g.stroke(set.plain);
   g.setLineDash([px(3), px(4)]); g.strokeStyle = '#ffffffb0'; g.lineWidth = px(1); g.stroke(set.inside); g.setLineDash([]);
   /* the frontier of a power: dark casing under a bright line */
-  g.strokeStyle = '#020914'; g.lineWidth = px(5); g.stroke(set.power);
-  g.strokeStyle = '#fff3d6'; g.lineWidth = px(2.1); g.stroke(set.power);
+  if (faith) { g.strokeStyle = '#ffffff80'; g.lineWidth = px(1); g.stroke(set.power); }
+  else {
+    g.strokeStyle = '#020914'; g.lineWidth = px(5 * t); g.stroke(set.power);
+    g.strokeStyle = '#fff3d6'; g.lineWidth = px(2.1 * t); g.stroke(set.power);
+  }
   const s = selected && layer.shapes.find(x => x.name === selected);
   if (s) {
     g.save(); g.shadowColor = '#ff5c8a'; g.shadowBlur = 22 * dpr; g.strokeStyle = '#ff5c8a'; g.lineWidth = px(4.5); g.stroke(s.path); g.restore();
@@ -121,15 +131,17 @@ function draw(g, view, w, h, dpr, {polities, selected, moving, faith, mark, name
   };
   for (const n of names) {
     const x = sx(n.lon), y = sy(-miller(n.lat));
-    for (const [dx, dy] of [[0, -17], [0, 17], [0, -33], [0, 33]]) { const before = taken.length; write(n.label, x + dx, y + dy, 13, 800, '#ffffff'); if (taken.length > before) break; }
+    g.font = '800 13px "Hanken Grotesk", system-ui, sans-serif';
+    const half = g.measureText(n.label).width / 2;
+    for (const [dx, dy] of [[0, -17], [half + 14, 0], [-half - 14, 0], [0, 17]]) { const before = taken.length; write(n.label, x + dx, y + dy, 13, 800, '#ffffff'); if (taken.length > before) break; }
   }
   if (s?.label) write(s.name === 'Dem. Rep. Congo' ? 'CENTRAL AFRICA' : s.name.toUpperCase(), sx(s.label.x), sy(s.label.y), 17, 800, '#fff', 2);
-  if (!faith) for (const p of polities) {
+  if (!faith && !names.length) for (const p of polities) {
     const first = layer.shapes.find(x => x.name === p.countries[0]);
-    if (first?.label && first.label.w * k > 24) write(p.name.toUpperCase(), sx(first.label.x), sy(first.label.y) + (first.name === selected ? 20 : 0), 12, 700, '#fff3d6', 1);
+    if (first?.label && first.label.w * k > p.name.length * 7) write(p.name.toUpperCase(), sx(first.label.x), sy(first.label.y) + (first.name === selected ? 20 : 0), 12, 700, '#fff3d6', 1);
   }
-  for (const c of layer.shapes) if (c.name !== selected && c.label && c.label.w * k > c.name.length * 7 + 26) write(c.name, sx(c.label.x), sy(c.label.y), 12, 500, '#e4eefa');
+  if (!names.length) for (const c of layer.shapes) if (c.name !== selected && c.label && c.label.w * k > c.name.length * 7 + 26) write(c.name, sx(c.label.x), sy(c.label.y), 12, 500, '#e4eefa');
 }
 const hit = (g, x, y) => { g.setTransform(1, 0, 0, 1, 0, 0); return coarse.shapes.find(s => g.isPointInPath(s.path, x, y, 'evenodd'))?.name; };
-return {load, draw, hit, miller};
+return {load, draw, hit, miller, clampY};
 })();
