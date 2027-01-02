@@ -4,7 +4,7 @@ const essential=page=>page.getByRole('button',{name:/essential only/i}).click({t
 
 test('a daily subject quiz is the same all day, changes tomorrow and is ticked afterwards',async({page})=>{
  await page.clock.setFixedTime(new Date('2027-01-05T09:00:00Z'));
- await page.goto('/daily.html');await essential(page);await expect(page.locator('.daily-subject')).toHaveCount(8);
+ await page.goto('/daily.html');await essential(page);await expect(page.locator('.daily-subject')).toHaveCount(9);
  await page.locator('[data-daily=superhero]').click();await expect(page.locator('#quiz-topic')).toHaveText('Daily Superhero Quiz');
  const first=await page.locator('.r-question').textContent();await page.reload();await expect(page.locator('.r-question')).toHaveText(first);
  await expect(page.locator('#round-guide')).toHaveText('How the daily Superhero Quiz works');

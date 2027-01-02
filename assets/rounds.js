@@ -6,6 +6,7 @@
     superhero:{label:'Superhero',duel:'marvel',from:['marvel','dc','batman','superman']},
     movies:{label:'Movie',duel:'movies',from:['movies','lotr','starwars','hp','avatar2025','fastandfurious','marvel']},
     tv:{label:'TV',duel:'friends',from:['friends','tbbt','theoffice','breakingbad','got','himym','parksandrec','strangerthings','peakyblinders','succession']},
+    bollywood:{label:'Bollywood',duel:'bollywood',from:['bollywood']},
     geography:{label:'Geography',duel:'geography',from:['geography','worldCapitals']},
     history:{label:'History',duel:'history',from:['history','vikings']},
     science:{label:'Science',duel:'science',from:['science','biology','chemistry','physics','space']},

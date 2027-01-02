@@ -234,7 +234,7 @@ def hub_gallery(urls):
     return '<div class="hub-gallery">'+links+'</div>'
 
 def build_collections():
-    daily_quiz={'hero-hub.html':('superhero','superhero'),'sitcom-geek-culture-hub.html':('tv','TV')}
+    daily_quiz={'hero-hub.html':('superhero','superhero'),'sitcom-geek-culture-hub.html':('tv','TV'),'india-trivia-games-hub.html':('bollywood','Bollywood')}
     for filename,c in COLLECTIONS.items():
         items=collection_games(filename)
         games=[g for g in items if g['kind']!='guide' and (filename=='couples-hub.html' or Path(g['url']).stem not in DATE_PAGES)]
