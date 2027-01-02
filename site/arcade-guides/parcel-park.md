@@ -1,6 +1,6 @@
 ## How to claim your first garden
 
-Parcel Park turns a square of sixteen posts into a contest for nine little gardens. You and the computer take turns building fences between neighboring posts. When a garden receives its fourth fence, the player who placed that last piece owns the garden. The other three fences can belong to either side.
+Dots and Boxes turns a square of sixteen posts into a contest for nine little gardens. You and the computer take turns building fences between neighboring posts. When a garden receives its fourth fence, the player who placed that last piece owns the garden. The other three fences can belong to either side.
 
 Your fences appear in gold. The computer uses mint. A completed garden carries a Y for you or a C for the computer, so you can count the territory even when the colors are difficult to distinguish. Dashed edges are still available. Choose one by tapping the space between two neighboring posts.
 

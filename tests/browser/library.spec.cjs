@@ -14,9 +14,9 @@ test('popular games expand, collapse, search the full list and keep date night s
   await expect(more).toHaveAttribute('aria-expanded','true');
   await more.click();
   await expect(shown).toHaveCount(8);
-  await page.locator('#game-search').fill('Tower Trek');
+  await page.locator('#game-search').fill('Tower of Hanoi');
   await expect(shown).toHaveCount(1);
-  await expect(shown).toContainText('Tower Trek');
+  await expect(shown).toContainText('Tower of Hanoi');
   await page.locator('#game-search').clear();
   await page.locator('[data-filter=date]').click();
   await expect(page.locator('[data-key="chemistry-sparks.html"]')).toBeVisible();

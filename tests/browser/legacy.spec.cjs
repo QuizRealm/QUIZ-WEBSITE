@@ -4,7 +4,7 @@ test.beforeEach(async({context})=>{
  await context.route('**/*',route=>['127.0.0.1','localhost'].includes(new URL(route.request().url()).hostname)?route.continue():route.fulfill({status:200,body:''}));
  await context.addInitScript(()=>localStorage.setItem('qr_consent_v1','{"analytics":false}'));
 });
-test('Nexus grouping still solves a complete puzzle after the copy and theme refresh',async({page})=>{
+test('Word Groups grouping still solves a complete puzzle after the copy and theme refresh',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/nexus.html');await expect(page.locator('.word-card')).toHaveCount(16);
  const id=Number((await page.locator('#puzzle-label').textContent()).match(/\d+/)[0]);const puzzle=puzzles.find(p=>p.id===id);expect(puzzle).toBeTruthy();
  for(const group of puzzle.groups){for(const word of group.items)await page.locator('.word-card').filter({hasText:new RegExp('^'+word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$')}).click();await page.locator('#submit-btn').click();await expect(page.locator('.solved-row')).toHaveCount(puzzle.groups.indexOf(group)+1);}

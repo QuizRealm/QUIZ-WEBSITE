@@ -1,6 +1,6 @@
 ## The decision that makes a dive
 
-You have eight pearls in your bag, a jellyfish has already brushed past your sleeve, and the next shell could hold five more. Do you head for the surface? Pearl Descent turns that small moment of hesitation into a game about risk. A good answer depends on the pearls you have protected, the shells you have opened and how many dives remain before the boat heads home.
+You have eight pearls in your bag, a jellyfish has already brushed past your sleeve, and the next shell could hold five more. Do you head for the surface? Pearl Diver turns that small moment of hesitation into a game about risk. A good answer depends on the pearls you have protected, the shells you have opened and how many dives remain before the boat heads home.
 
 The boat makes five stops. At each stop a fresh group of thirteen shells waits on the seabed. Tap any unopened shell to reveal its contents. A pearl adds its value to the current bag. The first jellyfish gives you a warning. A second jellyfish ends the dive immediately and empties that bag. Everything you brought aboard during earlier dives stays safe.
 

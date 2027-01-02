@@ -1,6 +1,6 @@
 ## Running a breakfast counter with two burners
 
-A table wants pancakes, the next customer has ordered eggs and a third person is waiting for tomatoes. You have two burners and all three tickets are already on the rail. Brunch Rush asks a deceptively simple question. Which dish should you start first, and which one can safely wait?
+A table wants pancakes, the next customer has ordered eggs and a third person is waiting for tomatoes. You have two burners and all three tickets are already on the rail. Breakfast Rush asks a deceptively simple question. Which dish should you start first, and which one can safely wait?
 
 Every service begins at minute zero on both burners. Each order carries a cooking time and a deadline. An order marked four minutes and due seven takes four minutes of uninterrupted burner time. You can start it at minute zero and finish early, or begin at minute three and finish exactly on time. Starting at minute four pushes the finish to eight and makes that ticket late.
 

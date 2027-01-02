@@ -1,6 +1,6 @@
 ## Opening a spice stall with sixty coins
 
-The first lanterns come on and a merchant whispers that mint will cost seven coins tomorrow. Tonight a bag costs three. You have sixty coins and room for eight bags. How much of that tip can you turn into a profit before the market closes? Midnight Market gives you ten nights to find out.
+The first lanterns come on and a merchant whispers that mint will cost seven coins tomorrow. Tonight a bag costs three. You have sixty coins and room for eight bags. How much of that tip can you turn into a profit before the market closes? Spice Trader gives you ten nights to find out.
 
 The evening starts with a price board for chilli, mint and cinnamon. Each stall shows the cost of one bag and how many bags of that spice you already hold. Tap Buy once to put one bag in your cart. Tap Sell to return a bag to the stall at the current price. You can make several trades in the same evening and take as long as you like to decide.
 

@@ -1,6 +1,6 @@
-## How to play Honeyfall on a six by six board
+## How to play Fruit Harvest on a six by six board
 
-Two strawberries are sitting directly above a patch of grapes. Under the grapes there are three more strawberries. Should you pick the berries at the top or clear the grapes first? That little choice is the heart of Honeyfall. A bunch can be valuable for the honey it earns right now, for the fruit it brings together on the next drop, or for both reasons at once.
+Two strawberries are sitting directly above a patch of grapes. Under the grapes there are three more strawberries. Should you pick the berries at the top or clear the grapes first? That little choice is the heart of Fruit Harvest. A bunch can be valuable for the honey it earns right now, for the fruit it brings together on the next drop, or for both reasons at once.
 
 You have eighteen harvests to collect six hundred honey. Tap any fruit that touches another of its kind along an edge. The whole connected bunch lights up and a line beneath the board shows exactly how much that harvest would earn. Tap any highlighted piece to take the bunch. You can also tap a different group to compare its value before committing a move.
 

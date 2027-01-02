@@ -54,7 +54,7 @@ for(const {slug,title} of require('../../site/arcade-five.json')){
   expect(errors).toEqual([]);
  });
 }
-test('Midnight Market · bag limit, reset, forecast and sale',async({page})=>{
+test('Spice Trader · bag limit, reset, forecast and sale',async({page})=>{
   await page.addInitScript(()=>localStorage.setItem('qr_consent_v1',JSON.stringify({analytics:false})));
   await page.goto('/midnight-market.html');
   const action=id=>page.locator('[data-action="'+id+'"]');
@@ -77,7 +77,7 @@ test('Midnight Market · bag limit, reset, forecast and sale',async({page})=>{
   await expect(page.locator('#play-five')).toContainText((60-price+Number(tip[2]))+' coins');
 });
 
-test('Honeyfall · preview, confirmation and scoring',async({page})=>{
+test('Fruit Harvest · preview, confirmation and scoring',async({page})=>{
   await page.addInitScript(()=>localStorage.setItem('qr_consent_v1',JSON.stringify({analytics:false})));
   await page.goto('/honeyfall.html');
   await page.getByText('Play now').first().click();

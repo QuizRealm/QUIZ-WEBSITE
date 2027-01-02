@@ -1,6 +1,6 @@
 ## Turning numbers into a miniature picture
 
-Ink Loom begins with a blank square of twenty five cells. By the time you finish, a tiny picture appears where the empty board used to be. The pleasure of a nonogram comes from that gradual change. A handful of numbered clues becomes a shape, and a shape that looked like a tree a moment ago might turn out to be an arrow.
+Mini Nonogram begins with a blank square of twenty five cells. By the time you finish, a tiny picture appears where the empty board used to be. The pleasure of a nonogram comes from that gradual change. A handful of numbered clues becomes a shape, and a shape that looked like a tree a moment ago might turn out to be an arrow.
 
 Read the numbers on the left across their rows. Read the numbers above the board down their columns. A single number tells you the length of one continuous group of filled squares. A row labeled three contains exactly three adjacent filled cells. The other two cells stay empty, although their positions may take a little detective work to establish.
 

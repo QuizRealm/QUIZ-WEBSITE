@@ -1,6 +1,6 @@
 ## Reading the island before you launch
 
-There is a satisfying moment in Windward when a shot that looks hopeless drops onto the very edge of an island. The supply pod clears the water, the flag stays upright, and you still have two launches to spare. Getting there consistently starts with reading three pieces of information. Find the distance to the flag, look at the direction of the wind, then decide which control you want to keep steady while you adjust the other.
+There is a satisfying moment in Wind Target when a shot that looks hopeless drops onto the very edge of an island. The supply pod clears the water, the flag stays upright, and you still have two launches to spare. Getting there consistently starts with reading three pieces of information. Find the distance to the flag, look at the direction of the wind, then decide which control you want to keep steady while you adjust the other.
 
 Each crossing gives you three tries to make one delivery. The flag marks the middle of a landing zone that extends six metres in either direction. A flag at 70 metres accepts anything from 64 through 76, including the two ends. Landing exactly on 70 feels good, but it earns the same point as a landing at 64. Use that generous margin when a slider feels fiddly on a small phone.
 
@@ -8,7 +8,7 @@ There are five islands in a game. The score counts successful deliveries, so an 
 
 ## What angle does to a shot
 
-Imagine pointing a garden hose almost straight ahead. The stream gets moving across the garden quickly, then meets the ground. Now point the hose high into the air. The stream stays up longer, but much of its motion goes into climbing. Windward turns that tradeoff into a simple aiming puzzle with two sliders and a horizon.
+Imagine pointing a garden hose almost straight ahead. The stream gets moving across the garden quickly, then meets the ground. Now point the hose high into the air. The stream stays up longer, but much of its motion goes into climbing. Wind Target turns that tradeoff into a simple aiming puzzle with two sliders and a horizon.
 
 In this particular game, an angle of 45 degrees gives the greatest horizontal distance at a given power. Either side of that peak, the range decreases. Try 30 degrees on one attempt and 60 on another with the same power and wind. The two pods will land at the same distance. Their trails have different shapes, which makes the pairing a useful way to investigate the game.
 
@@ -44,4 +44,4 @@ Take a piece of paper and draw four columns for angle, power, wind and landing d
 
 For a second experiment, ask a friend to choose a power setting while you choose the angle. Agree on a predicted landing before pressing Launch. Give yourselves a separate prediction point whenever the estimate is within three metres of the actual result. A failed delivery can still produce a remarkably accurate prediction, especially when you are testing a low trajectory.
 
-Windward uses a deliberately simplified model. Its whole metre rounding, constant wind adjustment and equal launch and landing heights make the controls predictable. Treat the results as rules of this particular island game. The most useful habit to take away is the way you test an idea. Hold one setting steady, change another, observe what happened and use the measured difference to plan the next attempt.
+Wind Target uses a deliberately simplified model. Its whole metre rounding, constant wind adjustment and equal launch and landing heights make the controls predictable. Treat the results as rules of this particular island game. The most useful habit to take away is the way you test an idea. Hold one setting steady, change another, observe what happened and use the measured difference to plan the next attempt.

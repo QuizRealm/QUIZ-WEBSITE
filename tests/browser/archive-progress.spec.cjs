@@ -12,7 +12,7 @@ test('a completed spice mix earns progress only once',async({page})=>{
   await page.evaluate(()=>lockBlend());
   const state=await page.evaluate(()=>GameEngine.state);
   expect(state.stats.games).toBe(1);
-  expect(state.history[0].game).toBe('The Spice Scale');
+  expect(state.history[0].game).toBe('Syrian Cooking Puzzle');
   expect(state.history[0].accuracy).toBeNull();
 });
 test('all spelling words are possible and the first level records once',async({page})=>{

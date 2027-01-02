@@ -18,7 +18,7 @@ LABELS = {
     'Word Decryption Puzzle': 'Five-Letter Word Puzzle',
     'Logic Decryption': 'Logic Puzzle',
     'Binary Logic Protocol': 'Binary Logic Puzzle',
-    'Vektor Cyberpath Protocol': 'Refract Light Puzzle',
+    'Vektor Cyberpath Protocol': 'Laser Mirrors Light Puzzle',
     'Initialize teams for visual data transmission protocol.': 'Choose your teams, a word category, and a time limit.',
     'GAME CONFIG': 'Set up your drawing game',
     'Signal Calibration': 'Before you start',
@@ -80,13 +80,13 @@ LABELS = {
     'Cognitive training protocols and pattern recognition.': 'Word games, visual puzzles, and quick trivia.',
     'Test Your Neural Link': 'Try the character quiz',
     'System Directive': 'How to play',
-    'Refract | Premium Minimalist Optical Puzzle Game': 'Refract — Light and Mirror Puzzle | TheQuizRealm',
-    'Play Refract, an ultra-premium minimalist laser routing puzzle game. Rotate precision glass prisms to redirect light beams and activate core reactors.': 'Rotate mirrors to guide a beam of light to the target. Play three Refract puzzle layouts with board or keyboard-friendly controls.',
+    'Laser Mirrors | Premium Minimalist Optical Puzzle Game': 'Laser Mirrors — Light and Mirror Puzzle | TheQuizRealm',
+    'Play Laser Mirrors, an ultra-premium minimalist laser routing puzzle game. Rotate precision glass prisms to redirect light beams and activate core reactors.': 'Rotate mirrors to guide a beam of light to the target. Play three Laser Mirrors puzzle layouts with board or keyboard-friendly controls.',
     'Reactor Online': 'Light connected',
     'All arrays cleared. Welcome to the zenith of spatial design.': 'All three puzzles complete. Starting again at the first layout.',
     'A high-speed test of intellect and deduction. Two statements are true. One is a lie. Identify the trap.': 'Read three statements and choose the false one. Each set includes an explanation. You can make three mistakes before the round ends.',
     'Two are absolute truth.': 'Two are intended as true.',
-    'Cryptex Decryption': 'CryptEx Word Puzzle',
+    'Guess the Word Decryption': 'Guess the Word',
     'Cyber Terminal': 'Word and logic games',
     'Neural Training': 'Quick trivia rounds',
     'Binary Protocol': 'A binary logic puzzle',
@@ -149,7 +149,7 @@ for path in ROOT.glob('*.html'):
         if tag!='section' or attrs.get('id'):continue
         block=text[start:end]
         if re.search(r'<script|<button|<input|\bon\w+\s*=',block,re.I):continue
-        if ('The Neural Gym' in block and 'Cryptex Decryption' in block) or ('Explore The Archives' in block and 'Seasonal Protocols' in block):
+        if ('The Neural Gym' in block and 'Guess the Word Decryption' in block) or ('Explore The Archives' in block and 'Seasonal Protocols' in block):
             edits.append((start,end,''));removed+=1
     text=build.edits_apply(text,edits)
     # This panel was decorative telemetry, not a connection to a real service.
