@@ -16,6 +16,12 @@ def build_game_guides():
     for name, title in json.loads((ROOT / 'site/page-titles.json').read_text(encoding='utf-8')).items():
         path = ROOT / (name + '.html'); page = path.read_text(encoding='utf-8'); new = set_title(page, title + ' | TheQuizRealm')
         if new != page: path.write_text(new, encoding='utf-8', newline='\n')
+    # pages with a cover of their own use it when somebody shares the link
+    for name in json.loads((ROOT / 'site/page-covers.json').read_text(encoding='utf-8')):
+        path = ROOT / (name + '.html'); page = path.read_text(encoding='utf-8')
+        new = re.sub(r'(<meta (?:property|name)="(?:og|twitter):image" content=")[^"]*', lambda m: m[1] + f'https://thequizrealm.com/assets/share-{name}.jpg', page)
+        new = re.sub(r'<meta property="og:image:(?:width|height|type)"[^>]*>', '', new)
+        if new != page: path.write_text(new, encoding='utf-8', newline='\n')
     for source in sorted((ROOT / 'site/game-guides').glob('*.txt')):
         path = ROOT / (source.stem + '.html'); page = path.read_text(encoding='utf-8')
         lines = [l.strip() for l in source.read_text(encoding='utf-8').splitlines() if l.strip()]
