@@ -57,6 +57,8 @@ LINKS = {
     'cabo-verde-world-cup-history-hub.html': ('Football questions', ['world-cup-trivia-questions', 'football-trivia-questions']),
     'british-sports-and-stadium-trivia.html': ('Sports questions', ['formula-1-trivia-questions', 'football-trivia-questions', 'world-cup-trivia-questions']),
     'british-comedy-quote-guesser.html': ('More television questions', ['peaky-blinders-trivia-questions', 'the-office-trivia-questions']),
+    'TBBTPERSON.html': ('Now test what you know', ['big-bang-theory-trivia-questions', 'how-i-met-your-mother-trivia-questions', 'friends-tv-show-trivia-questions']),
+    'friendsperson.html': ('Now test what you know', ['friends-tv-show-trivia-questions', 'how-i-met-your-mother-trivia-questions', 'big-bang-theory-trivia-questions']),
     'dc.html': ('Superhero questions', ['dc-trivia-questions', 'marvel-trivia-questions']),
     'quiz-batman-trivia.html': ('Superhero questions', ['dc-trivia-questions', 'marvel-trivia-questions']),
     'quiz-superman-legacy.html': ('Superhero questions', ['dc-trivia-questions', 'marvel-trivia-questions']),
