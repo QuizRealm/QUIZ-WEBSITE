@@ -45,16 +45,27 @@ test('the Friends character quiz can be played to a result',async({page})=>{
 
 test('Which Came First hides the dates, does not repeat pairs and plays on in the same subject',async({page})=>{
  await quiet(page);await page.setViewportSize({width:375,height:812});await page.goto('/which-came-first.html');await page.getByRole('button',{name:/essential only/i}).click({timeout:1500}).catch(()=>{});
- await page.getByRole('button',{name:'Inventions'}).click();await page.locator('[onclick="startGame()"]').click();const met=new Set();
+ await page.getByRole('button',{name:'Inventions'}).click();await page.locator('#cf [data-mode=classic]').click();const met=new Set();
  for(let round=0;round<3;round++){
   for(let i=0;i<10;i++){
-   expect(await page.locator('#year-a').textContent()).toBe('?');
-   const names=(await page.locator('#name-a, #name-b').allTextContents()).map(x=>x.trim()).sort().join('|');expect(met.has(names)).toBe(false);met.add(names);
-   await page.locator('#card-a').click();await expect(page.locator('#year-a')).not.toHaveText('?');await expect(page.locator('#feedback-panel')).toBeInViewport();await page.locator('[onclick="nextLevel()"]').click();
+   expect((await page.locator('.cf-card i').allTextContents()).join('')).toBe('');
+   const names=(await page.locator('.cf-card b').allTextContents()).sort().join('|');expect(met.has(names)).toBe(false);met.add(names);
+   await page.locator('[data-pick=left]').click();await expect(page.locator('.cf-card i').first()).not.toHaveText('');await expect(page.locator('[data-act=next]')).toBeInViewport();await page.locator('[data-act=next]').click();
   }
-  await expect(page.locator('#result-modal')).toBeVisible();await page.getByRole('button',{name:/play again/i}).click();await expect(page.locator('#result-modal')).toBeHidden();
+  await expect(page.locator('.cf-end .big')).toHaveText(/^\d+\/10$/);await page.getByRole('button',{name:'Ten new pairs'}).click();
  }
  expect(met.size).toBe(30);
+});
+
+test('Which Came First: one mistake ends the streak, the daily round counts once, the timeline has three lives',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await quiet(page);await page.goto('/which-came-first.html');await page.getByRole('button',{name:/essential only/i}).click({timeout:1500}).catch(()=>{});
+ const older=()=>page.evaluate(()=>{const y=Object.fromEntries(CAME_ITEMS.map(x=>[x[0],x[1]])),[a,b]=[...document.querySelectorAll('.cf-card b')].map(x=>y[x.textContent]);return a<b?'left':'right';});
+ await page.locator('#cf [data-mode=streak]').click();for(let i=0;i<12;i++){await page.locator(`[data-pick=${await older()}]`).click();await page.locator('[data-act=next]').click();}
+ await page.locator(`[data-pick=${await older()==='left'?'right':'left'}]`).click();await page.locator('[data-act=next]').click();await expect(page.locator('.cf-end .big')).toHaveText('12');await page.locator('.cf-acts [data-act=menu]').click();await expect(page.locator('[data-mode=streak] em')).toHaveText('Best 12');
+ await page.locator('#cf [data-mode=daily]').click();for(let i=0;i<10;i++){await page.locator(`[data-pick=${await older()}]`).click();await page.locator('[data-act=next]').click();}
+ await expect(page.locator('.cf-end .big')).toHaveText('10/10');await page.reload();await page.locator('#cf [data-mode=daily]').click();await expect(page.locator('.cf-end .big')).toHaveText('10/10');await page.locator('.cf-acts [data-act=menu]').click();
+ await page.locator('#cf [data-mode=line]').click();for(let i=0;i<3;i++){const at=await page.evaluate(()=>{const y=Object.fromEntries(CAME_ITEMS.map(x=>[x[0],x[1]])),me=y[document.querySelector('.cf-hand b').textContent];return[...document.querySelectorAll('.cf-placed b')].filter(x=>y[x.textContent]<me).length;});await page.locator(`[data-slot="${at?0:1}"]`).click();await expect(page.locator('.cf-placed.off')).toHaveCount(1);await page.locator('[data-act=lnext]').click();}
+ await expect(page.locator('.cf-end .big')).toHaveText('0');expect(errors).toEqual([]);
 });
 
 test('Fact or Fiction has a round of fifteen with a result, and brings new cards next time',async({page})=>{test.slow();
@@ -70,9 +81,9 @@ test('Fact or Fiction has a round of fifteen with a result, and brings new cards
 
 test('on a small phone the game is in view after Start',async({page})=>{
  await quiet(page);await page.setViewportSize({width:360,height:640});
- for(const [file,part] of [['syria-damascus-trivia.html','main button'],['bollywood-frame-guesser.html','#plot-text'],['which-came-first.html','#card-a'],['pakistani-drama-guesser.html','#plot-text']]){
+ for(const [file,part] of [['syria-damascus-trivia.html','main button'],['bollywood-frame-guesser.html','#plot-text'],['which-came-first.html','.cf-card'],['pakistani-drama-guesser.html','#plot-text']]){
   await page.goto('/'+file);await page.getByRole('button',{name:/essential only/i}).click({timeout:800}).catch(()=>{});
-  await page.locator('main button:visible').filter({hasText:/^\W*(start|begin|play|enter|launch)/i}).first().click();await page.waitForTimeout(1200);await expect(page.locator(part+':visible').first()).toBeInViewport();
+  await page.locator(file==='which-came-first.html'?'#cf [data-mode=classic]':'main button:visible').filter({hasText:/^\W*(start|begin|play|enter|launch|ten pairs)/i}).first().click();await page.waitForTimeout(1200);await expect(page.locator(part+':visible').first()).toBeInViewport();
  }
 });
 
