@@ -1,0 +1,36 @@
+const {test,expect}=require('@playwright/test');const puzzles=require('../../site/nexus-puzzles.json');
+const quiet=page=>page.addInitScript(()=>localStorage.setItem('tqr:privacy',JSON.stringify({analytics:false,ads:false})));
+
+test('crossword keys, hint, help and reveal all work',async({page})=>{
+ await quiet(page);await page.setViewportSize({width:1200,height:900});await page.goto('/crossword.html');
+ if(await page.locator('#categoryModal.show').count())await page.locator('.catBtn').first().click();
+ await page.getByRole('button',{name:/essential only/i}).click({timeout:1500}).catch(()=>{});
+ const letters=()=>page.evaluate(()=>cells.flat().filter(c=>c.val).length);
+ await page.evaluate(()=>{const c=slots.across[0]||slots.down[0];focusClue(c.id,slots.across[0]?'across':'down')});
+ await page.keyboard.type('zqz');expect(await letters()).toBe(3);
+ await page.keyboard.press('Backspace');expect(await letters()).toBeGreaterThanOrEqual(2);
+ await page.evaluate(()=>{resetPuzzle()});
+ await page.evaluate(()=>{const s=slots.across.find(x=>x.cells.length>3);focusClue(s.id,'across')});
+ const before=await page.evaluate(()=>[active.r,active.c]);await page.keyboard.press('ArrowRight');
+ expect(await page.evaluate(()=>[active.r,active.c])).toEqual([before[0],before[1]+1]);
+ const count=await letters();await page.locator('#hintBtn').click();expect(await letters()).toBe(count+1);
+ await page.locator('#helpBtn').click();await expect(page.locator('#helpModal')).toHaveClass(/show/);await page.locator('#helpOkay').click();await expect(page.locator('#helpModal')).not.toHaveClass(/show/);
+ await page.locator('#revealBtn').click();await expect(page.locator('#revealConfirmModal')).toHaveClass(/show/);await page.locator('#revealConfirm').click();
+ expect(await page.evaluate(()=>{const c=getClueById(active.clueId);return c.cells.every((p,i)=>cells[p.r][p.c].val===c.answer[i])})).toBe(true);
+});
+
+test('Word Groups offers a new puzzle at any time and after losing',async({page})=>{
+ await quiet(page);await page.setViewportSize({width:390,height:844});await page.goto('/nexus.html');
+ await page.getByRole('button',{name:/essential only/i}).click({timeout:1500}).catch(()=>{});
+ const label=page.locator('#puzzle-label');const first=await label.textContent();
+ await page.locator('#new-puzzle-btn').click();await expect(label).not.toHaveText(first);
+ const current=async()=>{const id=+(await label.textContent()).replace(/\D/g,'');return puzzles.find(p=>p.id===id)};
+ let p=await current();
+ for(let n=0;n<4;n++){for(const g of [0,1,2,3])await page.locator('.word-card').filter({hasText:new RegExp('^\\s*'+p.groups[g].items[n].replace(/[-/.]/g,'\\$&')+'\\s*$')}).click();await page.locator('#submit-btn').click();await page.waitForTimeout(700);if(await page.locator('#deselect-btn').isEnabled()&&!await page.locator('#loss-modal').isVisible())await page.locator('#deselect-btn').click();}
+ await expect(page.locator('#loss-modal')).toBeVisible();const lost=await label.textContent();
+ await page.locator('#loss-next-grid-btn').click();await expect(page.locator('#loss-modal')).toBeHidden();await expect(label).not.toHaveText(lost);
+ p=await current();
+ for(const g of p.groups){for(const w of g.items)await page.locator('.word-card').filter({hasText:new RegExp('^\\s*'+w.replace(/[-/.]/g,'\\$&')+'\\s*$')}).click();await page.locator('#submit-btn').click();await page.waitForTimeout(900);}
+ await expect(page.locator('#win-modal')).toBeVisible();await expect(page.locator('#solved-count')).toHaveText('1 of 150 solved');
+ await page.locator('#replay-btn').click();await expect(page.locator('#win-modal')).toBeHidden();await expect(page.locator('.word-card')).toHaveCount(16);
+});

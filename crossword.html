@@ -643,7 +643,7 @@
     }
 
   </style>
-<link rel="stylesheet" href="/assets/legacy.css?v=635a3e3a0da8"><title>Free Crossword Puzzles Online: 15×15 by Category | TheQuizRealm</title><meta name="description" content="A premium 15×15 crossword experience built per category. Friends, Marvel, Geography and more. Clean grid, crisp clues, perfect mobile UX."><meta name="robots" content="index,follow"><link rel="canonical" href="https://thequizrealm.com/crossword.html"><meta name="google-adsense-account" content="ca-pub-6205081520399538"><meta name="theme-color" content="#0a142d"><meta property="og:title" content="Free Crossword Puzzles Online: 15×15 by Category | TheQuizRealm"><meta property="og:description" content="A premium 15×15 crossword experience built per category. Friends, Marvel, Geography and more. Clean grid, crisp clues, perfect mobile UX."><meta property="og:url" content="https://thequizrealm.com/crossword.html"><meta property="og:type" content="website"><link rel="stylesheet" href="/assets/realm.css?v=cab0779ac959"><script src="/assets/privacy.js?v=abe671d2cfc1" defer></script><script src="/assets/progress.js?v=81c3be77e93f" defer></script><script src="/components.js?v=197d5ce755e6" defer></script><!--night:start--><link rel="stylesheet" href="/assets/night.css?v=2776de0df0c5"><meta property="og:site_name" content="TheQuizRealm"><meta property="og:image" content="https://thequizrealm.com/assets/game-night.webp"><meta name="twitter:card" content="summary_large_image"><!--night:end--></head>
+<link rel="stylesheet" href="/assets/legacy.css?v=635a3e3a0da8"><title>Free Crossword Puzzles Online: 15×15 by Category | TheQuizRealm</title><meta name="description" content="A premium 15×15 crossword experience built per category. Friends, Marvel, Geography and more. Clean grid, crisp clues, perfect mobile UX."><meta name="robots" content="index,follow"><link rel="canonical" href="https://thequizrealm.com/crossword.html"><meta name="google-adsense-account" content="ca-pub-6205081520399538"><meta name="theme-color" content="#0a142d"><meta property="og:title" content="Free Crossword Puzzles Online: 15×15 by Category | TheQuizRealm"><meta property="og:description" content="A premium 15×15 crossword experience built per category. Friends, Marvel, Geography and more. Clean grid, crisp clues, perfect mobile UX."><meta property="og:url" content="https://thequizrealm.com/crossword.html"><meta property="og:type" content="website"><link rel="stylesheet" href="/assets/realm.css?v=cab0779ac959"><script src="/assets/privacy.js?v=abe671d2cfc1" defer></script><script src="/assets/progress.js?v=81c3be77e93f" defer></script><script src="/components.js?v=197d5ce755e6" defer></script><!--night:start--><link rel="stylesheet" href="/assets/night.css?v=1bae57f621a0"><meta property="og:site_name" content="TheQuizRealm"><meta property="og:image" content="https://thequizrealm.com/assets/game-night.webp"><meta name="twitter:card" content="summary_large_image"><!--night:end--></head>
 
 <body data-qr-view="game" data-archive="crossword" data-paper="dark" class="flex flex-col min-h-screen qr-legacy-page">
 
@@ -904,7 +904,7 @@
         <div class="flex items-start justify-between gap-4">
           <div>
             <div class="text-white font-black text-2xl">How to Play</div>
-            <div class="text-zinc-400 text-sm mt-1">Premium controls, fast solving.</div>
+            <div class="text-zinc-400 text-sm mt-1">Tap a cell or a clue and type.</div>
           </div>
           <button id="helpClose" class="text-zinc-400 hover:text-white transition" type="button" aria-label="Close">
             <i class="fa-solid fa-xmark text-xl"></i>
@@ -924,11 +924,11 @@
           </div>
 
           <div class="rounded-2xl border border-white/10 bg-white/5 p-4">
-            <div class="text-[10px] uppercase tracking-widest text-zinc-500 font-mono">Premium Tools</div>
+            <div class="text-[10px] uppercase tracking-widest text-zinc-500 font-mono">When you are stuck</div>
             <ul class="mt-2 text-sm text-zinc-200 space-y-2">
-              <li><span class="text-accent font-black">Hint</span> fills one correct letter in the active word (max 5).</li>
+              <li><span class="text-accent font-black">Hint</span> fills in one letter of the active word.</li>
               <li><span class="text-accent font-black">Autosave</span> keeps your puzzle progress if you refresh.</li>
-              <li><span class="text-accent font-black">Categories</span> are ranked by bank readiness (clue coverage + size).</li>
+              <li><span class="text-accent font-black">Categories</span> change the subject of the puzzle.</li>
             </ul>
           </div>
         </div>
@@ -2003,6 +2003,22 @@
       }
     }
 
+    function hintLetter(){
+      const obj = getClueById(active.clueId);
+      if (!obj) { toast("Hint", "Tap a clue first.", "bad"); return; }
+      const i = obj.cells.findIndex((p, n) => cells[p.r][p.c].val !== obj.answer[n]);
+      if (i < 0) { toast("Hint", "This word is already right.", "accent"); return; }
+      const p = obj.cells[i];
+      cells[p.r][p.c].val = obj.answer[i];
+      const el = document.querySelector(`.cell[data-r="${p.r}"][data-c="${p.c}"] .l`);
+      if (el) el.textContent = obj.answer[i];
+      toast("Hint", `Letter ${i + 1} is ${obj.answer[i]}.`, "accent");
+      updateProgressUI();
+      updateClueButtons();
+      scheduleAutosave();
+      checkWin();
+    }
+
     function revealCurrentWord(){
       const obj = getClueById(active.clueId);
       if (!obj) { toast("Reveal", "Tap a clue first.", "bad"); return; }
@@ -2322,10 +2338,12 @@ function loadPrefs(){
       byId("resetBtn").addEventListener("click", resetPuzzle);
       byId("checkBtn").addEventListener("click", checkCurrentWord);
 
-      byId("revealBtn").addEventListener("click", () => {
-        const ok = confirm("Reveal current word?");
-        if (ok) revealCurrentWord();
-      });
+      byId("hintBtn").addEventListener("click", hintLetter);
+      byId("revealBtn").addEventListener("click", () => openModal("revealConfirmModal"));
+      byId("revealConfirm").addEventListener("click", () => { closeModal("revealConfirmModal"); revealCurrentWord(); });
+      byId("helpBtn").addEventListener("click", () => openModal("helpModal"));
+      for (const [button, modal] of [["revealCancel", "revealConfirmModal"], ["revealCancelX", "revealConfirmModal"], ["helpClose", "helpModal"], ["helpOkay", "helpModal"]]) byId(button).addEventListener("click", () => closeModal(modal));
+      for (const modal of ["revealConfirmModal", "helpModal"]) byId(modal).addEventListener("click", (e) => { if (e.target.id === modal) closeModal(modal); });
 
       byId("winClose").addEventListener("click", () => closeModal("winModal"));
       byId("winNew").addEventListener("click", () => {
@@ -2357,6 +2375,23 @@ function loadPrefs(){
       document.addEventListener("keydown", (e) => {
         if (byId("categoryModal").classList.contains("show")) return;
         if (byId("winModal").classList.contains("show")) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        // The hidden typing field handles its own keys, and a focused button keeps Enter and Space.
+        if (e.target.id === "mobileInput" ? !e.key.startsWith("Arrow") : e.target.closest?.("input, textarea, select, dialog")) return;
+        if ((e.key === "Enter" || e.key === " ") && e.target.closest?.("button, a, summary")) return;
+        if (byId("helpModal").classList.contains("show") || byId("revealConfirmModal").classList.contains("show")) return;
+
+        const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+        if (step){
+          e.preventDefault();
+          let r = active.r + step[0], c = active.c + step[1];
+          while (cells[r]?.[c]?.isBlock){ r += step[0]; c += step[1]; }
+          if (!cells[r]?.[c]) return;
+          active.r = r; active.c = c; active.dir = step[0] ? "down" : "across";
+          active.clueId = (step[0] ? cells[r][c].downId : cells[r][c].acrossId) || cells[r][c].acrossId || cells[r][c].downId;
+          updateActiveClueLine(); paintHighlights();
+          return;
+        }
 
         if (e.key === " "){
           e.preventDefault();
