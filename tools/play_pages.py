@@ -18,6 +18,20 @@ HUB = 'play-guides.html'
 GROUPS = ['Find a game', 'Puzzles and answers', 'Strategy and technique']
 
 GAMES = {
+    'chemistry-sparks': ('Chemistry & Sparks', '✨', 'Rate it from one to ten'),
+    'duel': ('Trivia Duel', '⚔️', 'Live on two phones, or on one'),
+    'green-flag-duel': ('Green Flag, Red Flag', '🚩', 'Judge in secret, then compare'),
+    'group-hub': ('Host a Trivia Night', '📺', 'One screen, many phones'),
+    'how-well-do-you-know-me-couples-game': ('How Well Do You Know Me?', '💞', '100 questions'),
+    'midnight-dilemmas': ('Midnight Dilemmas', '🌙', 'Two options, both awkward'),
+    'newlywed-game-questions': ('Newlywed Game Questions', '💍', '64 questions'),
+    'pillow-talk-test': ('Partner Talk', '🛋️', 'Guess your partner’s answer'),
+    'questions-to-ask-your-partner': ('Questions to Ask Your Partner', '💬', 'Slower questions'),
+    'sensual-secrets': ('Milestone Memories', '📷', 'Your own story as a quiz'),
+    'split-screen-trivia': ('Split-Screen Trivia', '👍', 'The first thumb counts'),
+    'this-or-that-questions': ('This or That', '↔️', '100 quick choices'),
+    'trivia-auction': ('Trivia Auction', '🔨', 'Bid, bluff and prove it'),
+    'would-you-rather-questions-couples': ('Would You Rather', '🤔', '100 cards for couples'),
     'name-the-top-10': ('Name the Top 10', '🔟', 'A new list to fill each day'),
     'guess-the-top-answers': ('Guess the Top Answers', '💬', 'Solo, teams or online'),
     'guess-the-country': ('Guess the Country', '🗺️', 'One outline, six guesses'),

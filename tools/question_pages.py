@@ -60,8 +60,6 @@ LINKS = {
     'pakistan-cricket-split-second.html': ('Cricket questions to read out', ['cricket-quiz-questions-and-answers', 'ramadan-quiz-questions-and-answers']),
     'brain-games-for-seniors.html': ('To read aloud', ['trivia-questions-for-seniors', 'funny-trivia-questions']),
     'group-hub-host-trivia-night.html': ('For your quiz night', ['quiz-team-names', 'general-knowledge-quiz-questions-and-answers', 'funny-trivia-questions']),
-    'indoor-date-night-games-for-couples.html': ('Questions for two', ['valentines-day-trivia-questions', 'questions-to-ask-your-partner']),
-    'long-distance-date-night-games.html': ('Questions for two', ['valentines-day-trivia-questions', 'questions-to-ask-your-partner']),
     'best-indian-house-party-games.html': ('Quizzes for the party', ['charades-ideas', 'funny-bollywood-quiz-with-answers', 'cricket-quiz-questions-and-answers', 'quiz-team-names']),
     'two-truths-trap.html': ('Play it with people', ['two-truths-and-a-lie-ideas', 'ice-breaker-questions-for-work']),
     'minigames.html': ('Words and ideas', ['drawing-game-words', 'charades-ideas']),
