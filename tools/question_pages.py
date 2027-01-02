@@ -78,6 +78,25 @@ LINKS = {
     'family-game-night-trivia-games.html': ('Lists to read out', ['most-likely-to-questions', 'never-have-i-ever-questions', 'this-or-that-questions', 'which-came-first-questions-and-answers']),
 }
 
+# The hub and the "more lists" links are sorted by these groups. A page that is not named here lands in the last one.
+GROUPS = [
+    ('Coming up', ['republic-day-quiz-questions-and-answers', 'ramadan-quiz-questions-and-answers', 'valentines-day-trivia-questions']),
+    ('General knowledge', ['general-knowledge-quiz-questions-and-answers', 'general-knowledge-quiz-1v1', 'quiz-questions-for-two-people', 'true-or-false-questions', 'which-came-first-questions-and-answers', 'funny-trivia-questions', 'hard-riddles-with-answers', 'trivia-questions-for-kids', 'trivia-questions-for-seniors']),
+    ('Friends, parties and couples', ['quiz-team-names', 'this-or-that-questions', 'most-likely-to-questions', 'never-have-i-ever-questions', 'truth-or-dare-questions-for-couples', 'questions-to-ask-your-partner']),
+    ('Bollywood and cricket', ['funny-bollywood-quiz-with-answers', 'bollywood-emoji-quiz', 'bollywood-songs-quiz', '90s-bollywood-quiz', 'cricket-quiz-questions-and-answers']),
+    ('Subjects and sport', ['geography-trivia-questions', 'history-trivia-questions', 'science-trivia-questions', 'space-trivia-questions', 'food-trivia-questions', 'music-trivia-questions', 'movie-trivia-questions', 'football-trivia-questions', 'world-cup-trivia-questions', 'formula-1-trivia-questions']),
+    ('Television and film', []),
+]
+def grouped(pages):
+    named = {slug for _, slugs in GROUPS for slug in slugs}; by = {p['file'][:-5]: p for p in pages}
+    missing = named - set(by)
+    if missing: raise ValueError(f'Unknown pages in GROUPS: {missing}')
+    return [(label, [by[s] for s in slugs] if slugs else [p for p in pages if p['file'][:-5] not in named]) for label, slugs in GROUPS]
+def short(heading):
+    heading = re.sub(r'(?i)[:?] (?:guess the movie|which film is it from\?|questions and answers)$', lambda m: '?' if m[0][0] == '?' else '', heading)
+    heading = re.sub(r'(?i) questions and answers$| questions with answers$| with answers$| trivia questions$', lambda m: ' trivia' if 'trivia' in m[0].lower() else '', heading)
+    return heading
+
 def link_from_strong_pages(pages):
     names = {p['file'][:-5]: p['heading'] for p in pages}
     for file, (label, slugs) in LINKS.items():
@@ -101,14 +120,15 @@ def build(page):
                 out.append(f'<li><details><summary data-n="{k}">{text(item[0])}</summary><p>{text(item[1])}</p></details></li>' if p['kind'] == 'qa' else f'<li data-n="{k}">{text(item[0])}</li>')
             number += len(items); out.append('</ol></section>')
         out.append('<div class="qp-notes">' + render(p['notes']) + '</div>')
-        more = [pages[(index + step) % len(pages)] for step in range(1, min(7, len(pages)))]
+        family = next(m for _, m in grouped(pages) if p in m); at = family.index(p); near = [family[(at + step) % len(family)] for step in range(1, min(6, len(family)))]
+        more = near + [q for q in (pages[(index + step * 7) % len(pages)] for step in range(1, len(pages))) if q is not p and q not in near][:8 - len(near)]
         out.append('<h2>More question lists</h2><ul class="qp-more">' + ''.join(f'<li><a href="/{m["file"]}">{text(m["heading"])}</a></li>' for m in more) + '</ul>')
         out.append('<nav class="r-related" aria-label="Explore more games"><h2>Something else to try</h2><a href="/duel.html">Trivia Duel for two</a><a href="/guess-the-top-answers.html">Guess the Top Answers</a><a href="/group-hub.html">Host a quiz</a><a href="/arcade.html">Arcade</a></nav>')
         page(p['file'], p['title'] + ' | TheQuizRealm', p['meta'], ''.join(out), scripts=(['data.js', 'assets/rounds.js', 'assets/duel-online.js', 'assets/duel.js'] if p.get('duel') else []) + ['assets/question-cards.js'], prose=True)
     if not pages: return
     hub = '<p class="r-breadcrumb"><a href="/">Home</a> / Question lists</p><h1>Question lists for quizzes, parties and couples</h1><p>Read them out at the table, print them, or go through them one at a time on your phone. The quiz lists come with answers.</p><div id="cards-app" hidden></div>'
-    for kind, label in (('qa', 'Quiz questions with answers'), ('cards', 'Questions for friends and couples')):
-        hub += f'<h2>{label}</h2><ul class="qp-more">' + ''.join(f'<li><a href="/{p["file"]}">{text(p["heading"])}<small>{p["count"]} {"questions" if kind == "qa" else "prompts"}</small></a></li>' for p in pages if p['kind'] == kind) + '</ul>'
+    for label, members in grouped(pages):
+        hub += f'<h2>{label}</h2><ul class="qp-more qp-hub">' + ''.join(f'<li><a href="/{p["file"]}">{text(short(p["heading"]))}<small>{p["count"]} {"questions" if p["kind"] == "qa" else "names" if "team-names" in p["file"] else "prompts"}</small></a></li>' for p in members) + '</ul>'
     hub += '<nav class="r-related" aria-label="Explore more games"><h2>Something else to try</h2><a href="/100-bollywood-trivia-questions.html">100 Bollywood trivia questions</a><a href="/duel.html">Trivia Duel for two</a><a href="/play-guides.html">Play guides</a><a href="/arcade.html">Arcade</a></nav>'
     page(HUB, 'Question Lists: Quiz Questions, Party and Couples Questions | TheQuizRealm', 'Free question lists to read out, print or play one at a time: Bollywood, which came first, true or false, truth or dare, this or that and more.', hub, prose=True)
     link_from_strong_pages(pages)
