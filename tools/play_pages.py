@@ -18,6 +18,8 @@ HUB = 'play-guides.html'
 GROUPS = ['Find a game', 'Puzzles and answers', 'Strategy and technique']
 
 GAMES = {
+    'name-the-top-10': ('Name the Top 10', '🔟', 'A new list to fill each day'),
+    'guess-the-top-answers': ('Guess the Top Answers', '💬', 'Solo, teams or online'),
     'daily': ('The Daily Ten', '📅', 'Ten new questions each day'),
     'nexus': ('Word Groups', '🔗', 'Sort sixteen words into four groups'),
     'word-ladder': ('Word Ladder', '🪜', 'Change one letter at a time'),

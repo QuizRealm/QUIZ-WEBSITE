@@ -12,6 +12,7 @@ import json, re, shutil, time
 from homepage import build_home
 from extra_games import build_extra
 from arcade_five import build_arcade_five
+from new_games import build_new_games
 from duel_hub import build_duel_hub
 from night import game_card, finish, scrub, host_options, DATE_PAGES
 from rapid_page import build_rapid
@@ -161,7 +162,10 @@ def build_hubs():
         ('arcade.html','Arcade games & puzzles','Choose a word game, solve a puzzle or try a quick challenge. Tap Play now to begin.',[g for g in library if g['kind'] in ['words','logic','arcade']],'all'),
         ('identity-lab.html','Personality quizzes','Choose the answer that feels most like you. These quizzes are for fun and conversation only.',[g for g in library if g['kind']=='personality'],'all')]:
         if filename=='arcade.html':
-            items.sort(key=lambda game: not game.get('arcade_launch'))
+            # Strongest games first; site/arcade-order.json holds the order.
+            order=[name+'.html' for name in json.loads((ROOT/'site/arcade-order.json').read_text(encoding='utf-8'))]
+            items=[g for g in library if g in items or g['url'] in order]
+            items.sort(key=lambda game:order.index(game['url']) if game['url'] in order else len(order))
         filters='<div class="r-filters" aria-label="Filter games"><button class="r-filter" data-filter="all" aria-pressed="true">All games</button>'+''.join(f'<button class="r-filter" data-filter="{k}" aria-pressed="false">{v}</button>' for k,v in KINDS.items() if any(g['kind']==k or (k=='date' and Path(g['url']).stem in DATE_PAGES) for g in items))+'</div>'
         filters=filters.replace('</div>','<button class="r-filter" data-filter="saved" aria-pressed="false">Favorites</button></div>')
         body=head('The game library',title,intro)+f'<div class="r-toolbar"><label class="r-hidden" for="game-search">Search games</label><input class="r-search" id="game-search" type="search" placeholder="Search games…" aria-label="Search games"><label class="r-hidden" for="game-sort">Sort games</label><select class="r-select" id="game-sort" aria-label="Sort games"><option value="featured">Picks</option><option value="az">A–Z</option></select></div>{filters}<p class="r-count" id="library-count" aria-live="polite">{len(items)} games to explore</p><div class="r-grid" id="library-grid">'+''.join(card(g,i) for i,g in enumerate(items))+'</div><div class="r-empty" id="library-empty" hidden><h2>No games found.</h2><p>Try a shorter search or choose another category.</p></div><section class="r-note r-section"><h2>A few ways to play</h2><p>Choose trivia for a ten-question round, words for clues and vocabulary, or logic for patterns and deduction. The Daily Ten gives everyone the same set for the day. Games with friends include both same-device play and a hosted room.</p><p>Every game is free to open. Individual game pages explain their controls and rules. For a complete list of topic collections and articles, visit the <a class="r-text-link" href="/directory.html">site directory</a>.</p></section>'
@@ -171,9 +175,10 @@ def build_hubs():
             body=body.replace('<p class="r-count" id="library-count"', '<div class="lib-heading"><h2 id="library-title">Popular games</h2><p class="r-count" id="library-count"',1)
             body=body.replace('</p><div class="r-grid" id="library-grid">','</p></div><div class="r-grid" id="library-grid" data-limit="8">',1)
             body=body.replace('<div class="r-grid" id="library-grid"', '<div class="lib-controls"><button type="button" class="r-button secondary" aria-controls="library-grid" aria-expanded="false" id="library-more" hidden>See more games</button></div><div class="r-grid" id="library-grid"',1)
-        page(filename,('Reflection Quizzes' if filename=='identity-lab.html' else 'Free Word & Logic Games' if filename=='arcade.html' else 'Free Browser Games & Trivia Library')+' | TheQuizRealm',intro,body)
+        page(filename,('Reflection Quizzes' if filename=='identity-lab.html' else 'Free Arcade Games: Puzzles, Word and Brain Games Online' if filename=='arcade.html' else 'Free Browser Games & Trivia Library')+' | TheQuizRealm',intro,body)
     body=head('A small daily ritual','The Daily Ten','Answer ten questions at your own pace. Everyone gets the same set until midnight UTC.')
     body+='''<div class="r-split"><section class="r-daily-card"><div class="r-daily-top"><span id="daily-date">Today’s challenge</span><span class="r-live-pill">DAILY TEN</span></div><div class="r-orbit-art" aria-hidden="true"><span></span><span></span><span></span></div><div class="r-daily-bottom"><div><h2>Today’s challenge</h2><p>10 questions · No timer</p></div><a class="r-button go" href="/quiz.html?category=mixed&amp;mode=daily" aria-label="Start today’s Daily Ten">Play now</a></div></section><div class="r-note"><span class="r-eyebrow">Your daily progress</span><h2>One chance to earn XP each day</h2><p id="daily-status">Your first completed daily round earns XP. Replays are welcome.</p><p>Next set in <strong id="daily-countdown">00:00:00</strong> · resets at 00:00 UTC</p><div class="r-actions"><a class="r-button secondary" href="/profile.html">My progress →</a></div><p class="r-footnote">No account. No speed bonus. Take the time you need.</p></div></div><section class="r-prose r-section"><h2>How the Daily Ten works</h2><p>The daily round draws ten distinct questions from a curated set with short answer explanations. Choose one answer for each question, then review the correct answer before moving on. At the end, you can revisit every question and copy your result to challenge a friend.</p><p>The question set changes at midnight UTC, so people in different time zones can compare the same challenge. Your first completion on each date is recorded; replaying the same daily set does not award another completion. Your play streak uses the local date on your device and increases when you finish a game on consecutive days.</p><p>Progress is stored in this browser. You can export a backup from <a href="/profile.html">your player profile</a>. If you would rather choose a topic, try the <a href="/categories.html">game library</a> instead.</p></section>'''
+    body=body.replace('<section class="r-prose r-section"><h2>How the Daily Ten works</h2>','<section class="r-note r-section"><span class="r-eyebrow">Another daily game</span><h2>Name the Top 10</h2><p>Want to type the answers yourself? There is a new top ten list every day, with ten hidden places and five lives.</p><div class="r-actions"><a class="r-button" href="/name-the-top-10.html">Play today’s list →</a></div></section><section class="r-prose r-section"><h2>How the Daily Ten works</h2>',1)
     page('daily.html','Daily Trivia Quiz: 10 New Questions Every Day | TheQuizRealm','Ten mixed trivia questions, a new set at midnight UTC. Play without a timer, review your answers, and build a daily streak.',body)
     quiz=head('Solo trivia','<span id="quiz-topic">Mixed knowledge quiz</span>','')
     quiz+='''<div id="quiz-app" class="r-game-shell"><p>Loading the question bank…</p>
@@ -516,6 +521,7 @@ def main():
     write('assets/nexus/puzzles.json',(ROOT/'site/nexus-puzzles.json').read_text(encoding='utf-8'))
     build_arcade_five(CATALOG, page, card)
     build_extra(CATALOG, page, card)
+    build_new_games(CATALOG, page, card)
     build_duel_hub(page,card,CATALOG)
     build_hubs();build_profiles();build_reflections();build_social();build_editorial();build_collections()
     build_rapid(page,head,related_for)

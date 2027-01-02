@@ -10,6 +10,8 @@ MATCHES = (
      'You have ten seconds to answer. Each correct answer pulls the rope closer to your side. Pull it all the way across to win.'),
     ('trivia-auction', 'Trivia Auction', 'Talk it out',
      'How many countries could you name? Take turns raising the bid or call a bluff. The highest bidder has to prove it before time runs out.'),
+    ('guess-the-top-answers', 'Guess the Top Answers', 'Say what people say',
+     'Take turns guessing the most obvious answers. Run out of lives and your rival can steal the points. Play on one screen or send a link.'),
 )
 
 TOPICS = (('geography','Geography'),('food','Food'),('space','Space'),('science','Science'),
@@ -24,7 +26,7 @@ def match_card(slug, title, style, text):
         art = pieces(slug)
     return f"""<article class="match-card"><div class="match-art">{art}</div>
         <div class="match-copy"><span class="r-eyebrow">{style}</span><h3>{title}</h3>
-        <p>{text}</p><a class="r-button" href="/{slug}.html" aria-label="Play now · {title}">Play now <span aria-hidden="true">→</span></a></div></article>"""
+        <p>{text}</p><a class="r-button" href="/{slug}.html{'?play=teams' if slug.startswith('guess') else ''}" aria-label="Play now · {title}">Play now <span aria-hidden="true">→</span></a></div></article>"""
 
 def build_duel_hub(page, card, catalog):
     topics = {g.get('id') for g in catalog}
@@ -59,4 +61,4 @@ def build_duel_hub(page, card, catalog):
       </nav>
     </div>"""
     page('duel-games.html','Two-Player Games on One Phone | TheQuizRealm',
-         'Play five free two-player games on one screen. Take turns in Trivia Duel, race in Split-Screen Trivia or try a round of Trivia Auction. No app needed.',body)
+         'Play six free two-player games on one screen. Take turns in Trivia Duel, race in Split-Screen Trivia or try a round of Trivia Auction. No app needed.',body)

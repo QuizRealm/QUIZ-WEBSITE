@@ -22,8 +22,9 @@ TILES = {
     'tic-tac-toe-trivia':list('XO  XO OX'),'split-screen-trivia':['✓','×'],
     'group-hub':['A','B','C','D'],'daily':['10'],'nexus':['A','B','C','D'],
     'crossword':list('□A□CAT□T□'),'fusion-core':['4','?','2','7'],
-    'two-truths-trap':['✓','×','✓'],'mathsprint':['7','+','5']
+    'two-truths-trap':['✓','×','✓'],'guess-the-top-answers':['38','?','15'],'mathsprint':['7','+','5']
 }
+NEW_CSS = (('id="top10-app"','list-games'),('id="answers-app"','list-games'),('id="play-new"','new-games'),('id="cards-app"','question-cards'))
 def pieces(name):
     tokens=''.join('<b>'+x+'</b>' for x in TILES[name])
     return f'<span aria-hidden="true" class="pieces pieces-{name}"><i>{tokens}</i></span>'
@@ -101,6 +102,8 @@ def finish(name, text, catalog, collections, aliases=False):
         extras+=f'<link rel="stylesheet" href="/assets/{extra_css}.css">'
     if 'id="ten-game"' in text:
         extras+='<link rel="stylesheet" href="/assets/ten-games.css">'
+    for marker,sheet in NEW_CSS:
+        if marker in text:extras+=f'<link rel="stylesheet" href="/assets/{sheet}.css">'
     if 'id="play-five"' in text:
         extras+='<link rel="stylesheet" href="/assets/arcade-five.css">'
     if not aliases:
