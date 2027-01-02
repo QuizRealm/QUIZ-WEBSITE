@@ -263,9 +263,9 @@ function choose() {
   <div class="stamps" aria-label="${done} of ${S().countries.length} visited">${S().countries.map(c => `<i class="${visited[c.id] ? 'on' : ''}" title="${E(c.name)}">${visited[c.id] ? E(c.name.slice(0, 2).toUpperCase()) : ''}</i>`).join('')}</div>
   <p class="smut">${all ? 'You have seen them all. Now compare the faiths, or test yourself again.' : `${done} of ${S().countries.length} stamped. A stamp means you crossed the border. Checked evidence and quiz scores are counted separately.`}</p>
   <div class="sextras"><button class="sfeature" data-s="faith" data-v="their"><b>How faith changed</b><span>Their religious map against ours.</span></button>
-  ${main() ? '<button class="sfeature" data-s="mission"><b>Border Pass</b><span>A 12 case test of what you saw.</span></button>' : ''}</div>
+  ${hooks.mission ? '<button class="sfeature" data-s="mission"><b>Border Pass</b><span>A 12 case test of what you saw.</span></button>' : ''}</div>
   <div class="sgrid">${S().countries.map((c, i) => `<button class="stile" data-s="country" data-v="${i}">${img(c.cover, c.name)}<span><b>${E(c.name)}</b><small>${E([visited[c.id] ? 'Stamped' : c.ruled, get(key('evidence'), {})[c.id] ? 'Evidence checked' : '', get(key('quiz'), {})[c.id] === undefined ? '' : `Quiz ${get(key('quiz'), {})[c.id]}/${c.quiz.length}`].filter(Boolean).join(' · '))}</small></span></button>`).join('')}</div>
-  ${main() ? '<button class="slink" data-s="archive">Explore everything in the archive</button>' : ''}`, 'choose');
+  ${hooks.archive ? `<button class="slink" data-s="archive">${main() ? 'Explore everything in the archive' : 'More about this world: map, films and challenge'}</button>` : ''}`, 'choose');
 }
 function country(i) {
   const c = S().countries[i];
@@ -400,7 +400,7 @@ function open(w, h) {
   open.ro = new ResizeObserver(() => { const s = scaleFor(1); if (across && s) cam.k *= s / across; across = s; redraw(); });
   open.ro.observe(cv);
   trail = 'choose|'; history.pushState({elsewhen: ['choose', '']}, '');
-  Object.keys(visited || {}).length || life() || main() && get('pass', {}).began ? choose() : opening(0);
+  Object.keys(visited || {}).length || life() || get(key('pass'), {}).began ? choose() : opening(0);
 }
 function close() {
   if (!root) return;

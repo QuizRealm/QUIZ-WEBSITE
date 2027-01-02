@@ -149,11 +149,12 @@ function home() {
   $('tabs').hidden = true; $('viewSwitch').hidden = true; $('crumb').textContent = ''; tip(''); drawGlobe(); refreshCount();
   const art = w => w.grim ? '' : Art.postcard(w, w.spots[0][0], {scene: true});
   const card = w => `<button class="world" data-world="${E(w.id)}"><span class="cover" style="--c:${E(w.accent)}">${art(w)}<img src="${E(cover(w))}" alt="" loading="lazy" onerror="this.remove()"></span><div class="txt"><b>${E(w.title)}</b><span>${E(w.short)}</span></div><em class="stars" aria-label="${stars(progress[w.id]?.best || 0)} of 3 stars">${progress[w.id]?.best ? starText(progress[w.id].best) : ''}</em></button>`;
+  const NUMBER = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+  const passed = id => store.get(id === 'ww1' ? 'pass' : 'pass.' + id, {})?.done ? ' · Border Pass done' : '';
   $('body').innerHTML = `<h1>What if history went the other way?</h1>
   <p class="mut">Step into 2026 as it could have been. Explore it, then prove you understand it.</p>
-  <button class="feature1" data-world="ww1"><img src="media/ww1/place-berlin.jpg" alt=""><span><small>Level one</small><b>Germany wins the Great War</b><em>Enter the story</em></span></button>
-  ${Object.entries(window.STORIES || {}).map(([id, s]) => `<button class="feature1" data-story="${id}"><img src="media/${id}/${s.card || 'istanbul-capital'}.jpg" alt="" onerror="this.remove()"><span><small>New level</small><b>${E(s.title)}</b><em>Enter the story</em></span></button>`).join('')}
-  <h3>More worlds</h3><div class="worlds">${curated.filter(w => w.id !== 'ww1').map(card).join('')}</div>
+  <button class="feature1" data-world="ww1"><img src="media/ww1/place-berlin.jpg" alt=""><span><small>Level one${passed('ww1')}</small><b>Germany wins the Great War</b><em>Enter the story</em></span></button>
+  ${Object.entries(window.STORIES || {}).map(([id, s], n) => `<button class="feature1" data-story="${id}"><img src="media/${id}/${s.card || 'istanbul-capital'}.jpg" alt="" onerror="this.remove()"><span><small>Level ${NUMBER[n + 1]}${passed(id)}</small><b>${E(s.title)}</b><em>Enter the story</em></span></button>`).join('')}
   <button class="primary" id="surprise">Surprise me</button>
   ${AI ? `<h3>Create your own world</h3>
   <label for="premise">Change an event or remove an invention</label>
@@ -521,6 +522,18 @@ function story() {
   });
 }
 
+/* the nine later worlds: their story, their Border Pass, and the older pages about the same world */
+const OLDER = {axis: 'ww2', nuclear1962: 'cuba', nointernet: 'nonet', baghdad: 'baghdad', rome: 'rome', ussr: 'ussr', plague: 'plague', tsunami: 'tsunami'};
+function storyOf(id) {
+  endReelSilently(); stopEras();
+  const s = window.STORIES[id], w = {id, title: s.title, polities: s.polities}, older = find(OLDER[id]);
+  const archive = older ? () => enter(older) : null, back = () => storyOf(id);
+  Story.open(w, {worlds: home, archive, mission: () => {
+    era = -1; $('timeline').hidden = true; $('viewSwitch').hidden = true; tip('');
+    Game.open(w, {frame: el => Globe.frame(el), worlds: home, story: back, archive, best: () => {}});
+  }});
+}
+
 /* ---------- the mission ---------- */
 function mission() {
   endReelSilently(); stopEras(); era = -1; aiStop?.abort(); $('timeline').hidden = true; $('viewSwitch').hidden = true; tip('');
@@ -553,11 +566,11 @@ document.addEventListener('click', e => {
   if (b.id === 'zOut') return Globe.zoom(1.25);
   if (b.id === 'capNext') return nextReel();
   if (b.id === 'capSkip') return endReel();
-  if (b.id === 'surprise') { const all = [...curated, ...shared]; return enter(all[Math.random() * all.length | 0]); }
+  if (b.id === 'surprise') { const ids = ['ww1', ...Object.keys(window.STORIES)], id = ids[Math.random() * ids.length | 0]; return id === 'ww1' ? enter(find('ww1')) : storyOf(id); }
   if (b.id === 'create') return create($('premise').value.trim());
   if ('force' in d) return create($('premise').value.trim(), true);
   if (d.world) return enter(find(d.world));
-  if (d.story) { endReelSilently(); stopEras(); const w = window.STORIES[d.story]; return Story.open({id: d.story, title: w.title, polities: w.polities}, {worlds: home}); }
+  if (d.story) return storyOf(d.story);
   if (d.tab === 'story') { if (world) story(); return; }
   if (d.tab === 'mission') { if (world) mission(); return; }
   if (d.tab === 'atlas') { if (!world || game) return; stopEras(); endReelSilently(); return Atlas.open(world); }
