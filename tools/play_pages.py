@@ -18,6 +18,10 @@ HUB = 'play-guides.html'
 GROUPS = ['Find a game', 'Puzzles and answers', 'Strategy and technique']
 
 GAMES = {
+    'rapid': ('Rapid Fire Trivia', '⏱️', 'Sixty seconds, any topic'),
+    'Splitsecond': ('Split Second', '⚡', 'Left or right, quickly'),
+    'which-came-first': ('Which Came First?', '⏳', 'Two events, one choice'),
+    'two-truths-trap': ('Two Truths Trap', '🤥', 'Find the lie'),
     'pakistani-drama-guesser': ('Badly Explained Pakistani Dramas', '📺', 'Guess the drama from one sentence'),
     'rishta-auntie-red-flag': ('Rishta Auntie Red Flags', '🫖', 'Judge the suitors'),
     'pakistan-quiz-questions-and-answers': ('Pakistan Quiz', '🏔️', 'Four rounds with answers'),
@@ -115,6 +119,7 @@ def load():
 
 def inline(text):
     text = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', html.escape(text, quote=False))
+    text = re.sub(r'\[([^\]]+)\]\((https://[^)\s]+)\)', r'<a href="\2" rel="noopener">\1</a>', text)
     return re.sub(r'\[([^\]]+)\]\(([a-z0-9-]+\.html(?:\?[a-z0-9=&-]+)?)\)', r'<a href="/\2">\1</a>', text)
 
 def render(lines):
