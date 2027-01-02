@@ -55,6 +55,8 @@ LINKS = {
     'brain-teasers-with-answers.html': ('More to read out', ['hard-riddles-with-answers', 'true-or-false-questions']),
     'global-football-and-world-cup-hub.html': ('Football questions', ['world-cup-trivia-questions', 'football-trivia-questions']),
     'cabo-verde-world-cup-history-hub.html': ('Football questions', ['world-cup-trivia-questions', 'football-trivia-questions']),
+    'british-sports-and-stadium-trivia.html': ('Sports questions', ['formula-1-trivia-questions', 'football-trivia-questions', 'world-cup-trivia-questions']),
+    'british-comedy-quote-guesser.html': ('More television questions', ['peaky-blinders-trivia-questions', 'the-office-trivia-questions']),
     'dc.html': ('Superhero questions', ['dc-trivia-questions', 'marvel-trivia-questions']),
     'quiz-batman-trivia.html': ('Superhero questions', ['dc-trivia-questions', 'marvel-trivia-questions']),
     'quiz-superman-legacy.html': ('Superhero questions', ['dc-trivia-questions', 'marvel-trivia-questions']),
