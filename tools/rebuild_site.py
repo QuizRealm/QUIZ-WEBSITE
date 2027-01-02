@@ -12,7 +12,7 @@ import json, re, shutil, time
 from homepage import build_home
 from extra_games import build_extra
 from arcade_five import build_arcade_five
-from game_guides import build_game_guides
+from game_guides import build_game_guides, fit_title
 from new_games import build_new_games, build_daily_games
 from duel_hub import build_duel_hub
 from night import game_card, finish, scrub, host_options, DATE_PAGES
@@ -97,7 +97,7 @@ def footer():
     return f'''<footer class="qr-site-footer"><div class="qr-footer-inner"><div class="qr-footer-top"><div>{brand()}<p>A little curiosity. A good challenge. Free browser games for your everyday break.</p></div><div><strong>Find your next game</strong><ul><li><a href="/daily.html">The Daily Ten</a></li><li><a href="/quiz.html">General knowledge quiz</a></li><li><a href="/categories.html">All games</a></li><li><a href="/arcade.html">Word &amp; logic games</a></li><li><a href="/identity-lab.html">Reflection quizzes</a></li><li><a href="/couples-trivia-games-online.html#date-night">Date night</a></li><li><a href="/directory.html">Complete directory</a></li></ul></div><div><strong>Behind the games</strong><ul><li><a href="/about.html">About TheQuizRealm</a></li><li><a href="/editorial-policy.html">How we make things</a></li><li><a href="/game-guides.html">Field notes &amp; guides</a></li><li><a href="/contact.html">Contact &amp; corrections</a></li><li><a href="/FAQ.html">Common questions</a></li></ul></div><div><strong>Your space</strong><ul><li><a href="/profile.html">My progress</a></li><li><a href="/achievements.html">Achievements</a></li><li><a href="/privacy.html">Privacy</a></li><li><a href="/Terms.html">Terms</a></li><li><button class="qr-text-button" type="button" data-privacy>Privacy choices</button></li></ul></div></div><div class="qr-footer-bottom"><span>© {date.today().year} TheQuizRealm. Made for curious people.</span><span>Free to play · No subscriptions</span></div></div></footer>'''
 
 def page(name, title, description, body, scripts=(), noindex=False, prose=False, theme="", image="assets/qr-hero-banner-1920x900.webp"):
-    GENERATED.add(name)
+    GENERATED.add(name);title=fit_title(title)
     canonical=DOMAIN+('/' if name=='index.html' else '/'+name)
     ld={'@context':'https://schema.org','@type':'WebPage','name':title,'description':description,'url':canonical,'isPartOf':{'@type':'WebSite','name':'TheQuizRealm','url':DOMAIN+'/'}}
     interactive = name in COLLECTIONS or name in {'index.html','daily.html','mode.html','quiz.html','group-hub.html','host-game.html','play.html','duel.html','directory.html','arcade.html','identity-lab.html','categories.html'} or 'class="r-card"' in body
@@ -417,8 +417,7 @@ def normalize_archive():
             desc=game_notes[name].get('description',desc)
         title=page_meta.get(name,{}).get('title',title)
         desc=page_meta.get(name,{}).get('description',desc)
-        # Search results cut long titles, so drop the brand when it does not fit.
-        if len(title)>65:title=re.sub(r'\s*\|\s*TheQuizRealm$','',title)
+        title=fit_title(title)
         # One clear set of search/social metadata; remove stale or invented structured data.
         head_match=re.search(r'<head[^>]*>(.*?)</head>',text,re.S|re.I)
         if head_match:
@@ -496,7 +495,7 @@ def build_directory():
             body+='<section class="r-section" id="collections"><div class="r-section-heading"><h2>Game hubs</h2></div>'+hub_gallery(HUB_COVERS)+'</section>'
             items=[(url,title) for url,title in items if url not in HUB_COVERS]
         body+=f'<section class="r-section" id="{"more-collections" if group=="Collections" else "articles" if group=="Articles & guides" else "support" if group=="About & support" else "activities"}"><div class="r-section-heading"><h2>{"More collections" if group=="Collections" else group}</h2></div><div class="r-list-grid">'+''.join(f'<a href="/{name}">{escape(title)}</a>' for name,title in sorted(items,key=lambda x:x[1].casefold()))+'</div></section>'
-    page('directory.html','Complete Game & Topic Directory | TheQuizRealm','Browse TheQuizRealm’s game pages, regional collections, and practical guides from one crawlable directory.',body)
+    page('directory.html','Complete Game & Topic Directory | TheQuizRealm','The directory of TheQuizRealm: quizzes, arcade games, question lists, regional collections and guides, sorted by topic so that you find one quickly.',body)
 
 # Deals the same ten to everybody: the whole bank is shuffled once per cycle, in an order that never changes (as in assets/quiz.js).
 DAILY_DEAL='''const DAILY_BANK = DAILY_ALL.slice(0, new Date().toISOString().slice(0, 10) < '2027-01-03' ? 170 : DAILY_ALL.length);

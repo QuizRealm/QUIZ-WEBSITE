@@ -6,8 +6,12 @@ from play_pages import render
 
 ROOT = Path(__file__).resolve().parents[1]
 
+def fit_title(title):
+    """Search results cut long titles, so drop the site's name when it does not fit."""
+    return re.sub(r'\s*\|\s*TheQuizRealm$', '', title) if len(title) > 65 else title
+
 def set_title(page, title):
-    title = html.escape(title)
+    title = html.escape(fit_title(title))
     page = re.sub(r'(<title[^>]*>).*?(</title>)', lambda m: m[1] + title + m[2], page, count=1, flags=re.S)
     return re.sub(r'(<meta property="og:title" content=")[^"]*', lambda m: m[1] + title, page, count=1)
 

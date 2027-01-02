@@ -53,6 +53,17 @@ for(const file of htmlFiles){
   if(/<script[^>]*src=["'][^"']*(?:pagead2|googletagmanager)/.test(text))error(file,'Unconditional tracking/advertising loader remains');
 }
 const sitemap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');const urls=[...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]);
+/* What search results can show: titles up to 70 characters, descriptions from 100 to 160; one main heading and a text for every picture. */
+const plain=text=>text.replace(/&#(x?)([0-9a-f]+);/gi,(_,hex,number)=>String.fromCodePoint(parseInt(number,hex?16:10))).replace(/&(amp|quot|lt|gt|apos|nbsp);/g,(_,name)=>({amp:'&',quot:'"',lt:'<',gt:'>',apos:"'",nbsp:' '}[name])).trim();
+for(const url of urls){
+  const file=path.join(root,decodeURIComponent(new URL(url).pathname.slice(1))||'index.html');if(!fs.existsSync(file))continue;
+  const text=fs.readFileSync(file,'utf8'),markup=text.replace(/<(script|noscript|template)\b[\s\S]*?<\/\1>|<!--[\s\S]*?-->/gi,'');
+  const title=plain(text.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]||''),description=plain(text.match(/<meta\b[^>]*name="description"[^>]*content="([^"]*)"/i)?.[1]||'');
+  if(title.length>70)error(file,`Title has ${title.length} characters, search results show about 65 (site/page-titles.json)`);
+  if(description.length<100||description.length>160)error(file,`Description has ${description.length} characters, use 100 to 160 (site/page-descriptions.json)`);
+  if(!/<h1\b/i.test(markup))error(file,'Missing main heading (h1)');
+  for(const [image] of markup.matchAll(/<img\b(?![^>]*\balt\s*=)[^>]*>/gi))error(file,'Picture without alt text: '+image.slice(0,90));
+}
 const sitemapCheck=require('node:child_process').spawnSync(require('./python.cjs')(),['tools/sitemap.py','--check'],{cwd:root,encoding:'utf8',windowsHide:true});
 if(sitemapCheck.error||sitemapCheck.status!==0)error(path.join(root,'sitemap.xml'),sitemapCheck.error?.message||sitemapCheck.stderr.trim()||'Sitemap audit failed');
 const catalog=JSON.parse(fs.readFileSync(path.join(root,'site','catalog.json'),'utf8'));for(const game of catalog){for(const name of [game.url.split('?')[0],game.image])if(!fs.existsSync(path.join(root,name)))error('site/catalog.json','Missing '+name);}
