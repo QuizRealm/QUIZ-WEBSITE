@@ -12,6 +12,7 @@ import json, re, shutil, time
 from homepage import build_home
 from extra_games import build_extra
 from arcade_five import build_arcade_five
+from game_guides import build_game_guides
 from new_games import build_new_games, build_daily_games
 from duel_hub import build_duel_hub
 from night import game_card, finish, scrub, host_options, DATE_PAGES
@@ -530,7 +531,7 @@ def main():
     build_play_pages(page)
     from question_pages import build as build_question_pages
     build_question_pages(page)
-    removed=normalize_archive();build_aliases();build_directory();count=sitemap()
+    removed=normalize_archive();build_game_guides();build_aliases();build_directory();count=sitemap()
     print(json.dumps({'generated_pages':len(GENERATED),'redirect_aliases':len(ALIASES),'removed_repeated_blocks':removed,'sitemap_urls':count}))
 
 if __name__=='__main__':main()
