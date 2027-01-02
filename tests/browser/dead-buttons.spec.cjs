@@ -56,3 +56,22 @@ test('Which Came First hides the dates, does not repeat pairs and plays on in th
  }
  expect(met.size).toBe(30);
 });
+
+test('Fact or Fiction has a round of fifteen with a result, and brings new cards next time',async({page})=>{test.slow();
+ await quiet(page);await page.setViewportSize({width:360,height:700});const met=new Set();
+ for(let round=0;round<2;round++){
+  await page.goto('/factorfiction.html');if(!round)await page.getByRole('button',{name:/essential only/i}).click({timeout:1500}).catch(()=>{});
+  await page.getByRole('button',{name:/start game/i}).click();
+  for(let i=0;i<15;i++){await expect(page.locator('#btn-right')).toBeEnabled();await expect(page.locator('#btn-right')).toBeInViewport();const text=await page.evaluate(()=>questions[currentCardIndex].q);expect(met.has(text)).toBe(false);met.add(text);await page.locator('#btn-right').click();await expect(page.locator('#feedback-overlay')).toHaveClass(/show/);await page.waitForTimeout(350);await page.locator('#feedback-overlay').click();}
+  await expect(page.locator('#card-container')).toContainText(/\d+ of 15 right/);
+ }
+ expect(met.size).toBe(30);
+});
+
+test('on a small phone the game is in view after Start',async({page})=>{
+ await quiet(page);await page.setViewportSize({width:360,height:640});
+ for(const [file,part] of [['syria-damascus-trivia.html','main button'],['bollywood-frame-guesser.html','#plot-text'],['which-came-first.html','#card-a'],['pakistani-drama-guesser.html','#plot-text']]){
+  await page.goto('/'+file);await page.getByRole('button',{name:/essential only/i}).click({timeout:800}).catch(()=>{});
+  await page.locator('main button:visible').filter({hasText:/^\W*(start|begin|play|enter|launch)/i}).first().click();await page.waitForTimeout(1200);await expect(page.locator(part+':visible').first()).toBeInViewport();
+ }
+});
