@@ -55,7 +55,7 @@ def build_home(catalog, card, page):
     # GA4 page views, Nov 29–Dec 26, 2026. Skip hubs that only launch another screen and player/host setup URLs.
     mixed='quiz.html?category=mixed'
     popular=[
-        {**by_url['duel.html'],'section':'Two players','title':'Trivia Duel','description':'Take turns on one phone.'},
+        {**by_url['duel.html'],'section':'Two players','title':'Trivia Duel','description':'Live on two phones, or share one.'},
         {'url':mixed,'title':'Mixed Trivia','kind':'trivia','section':'Solo','time':'3 min','image':'assets/brain.png','description':'Ten questions on surprise topics.'},
         {**by_url['group-hub.html'],'section':'Group play','title':'Trivia Night','description':'Join friends with a room code.'},
         {**by_url['which-came-first.html'],'section':'History','description':'Pick the earlier event.'},

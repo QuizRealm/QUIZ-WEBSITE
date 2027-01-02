@@ -76,7 +76,8 @@ def build_new_games(catalog, page, card):
                 f'<div id="{game["app"]}" data-new-game="{game["slug"]}"><p>Loading…</p><noscript>Turn on JavaScript to play. The guide below works without it.</noscript></div>'
                 f'<section class="r-prose r-section">{notes}</section>'
                 f'<section class="r-section"><div class="r-section-heading"><h2>Try another game</h2><a href="/arcade.html" class="r-text-link">All arcade games →</a></div><div class="r-grid">{more}</div></section>')
-        page(url, game['page_title'], game['meta'], body, scripts=game['scripts'])
+        share = f"assets/share-{game['slug']}.jpg"
+        page(url, game['page_title'], game['meta'], body, scripts=game['scripts'], **({'image': share} if (ROOT / share).is_file() else {}))
 
 if __name__ == '__main__':
     lists, boards = write_data()
