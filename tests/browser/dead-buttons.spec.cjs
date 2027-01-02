@@ -34,3 +34,11 @@ test('Word Groups offers a new puzzle at any time and after losing',async({page}
  await expect(page.locator('#win-modal')).toBeVisible();await expect(page.locator('#solved-count')).toHaveText('1 of 150 solved');
  await page.locator('#replay-btn').click();await expect(page.locator('#win-modal')).toBeHidden();await expect(page.locator('.word-card')).toHaveCount(16);
 });
+
+test('the Friends character quiz can be played to a result',async({page})=>{
+ await quiet(page);await page.setViewportSize({width:390,height:844});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/friendsperson.html');
+ await page.getByRole('button',{name:/essential only/i}).click({timeout:1500}).catch(()=>{});
+ await page.getByRole('button',{name:/enter central perk/i}).click();
+ for(let i=0;i<12;i++){await expect(page.locator('#q-counter')).toHaveText(new RegExp('^'+String(i+1).padStart(2,'0')));await page.waitForTimeout(150);await page.locator('.option-btn').nth(i%4).click();}
+ await page.locator('#btn-next').click();await expect(page.locator('#result-name')).toHaveText(/Green|Geller|Buffay|Tribbiani|Bing/);expect(errors).toEqual([]);
+});
