@@ -35,10 +35,11 @@ def build_duel_hub(page, card, catalog):
     body = f"""<div class="match-hub">
       <section class="match-hero" aria-labelledby="match-title">
         <div class="match-intro">
-          <span class="r-eyebrow">One screen · Two players</span>
+          <span class="r-eyebrow">Two players · One phone or two</span>
           <h1 id="match-title">Two-player games</h1>
-          <p>Start with <strong>Trivia Duel</strong>. Pass the phone after each question. You each get five turns and one point per correct answer.</p>
+          <p>Start with <strong>Trivia Duel</strong>. Send a link and play live on two phones, or pass one phone back and forth.</p>
           <a class="r-button" href="/duel.html">Play Trivia Duel <span aria-hidden="true">→</span></a>
+          <a class="r-button secondary" href="/duel.html?play=online">Play on two phones</a>
         </div>
         <div class="match-art">{pieces('duel')}</div>
       </section>

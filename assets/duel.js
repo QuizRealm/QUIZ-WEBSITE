@@ -14,6 +14,8 @@
   const picks=[['mixed','Mixed'],['movies','Films'],['sport','Sport'],['music','Music'],['bollywood','Bollywood'],['romance','Love'],['geography','Geography'],['history','History'],['science','Science'],['food','Food']];
   /* A challenge link names five questions, so a friend far away can play the same ones. */
   let solo=null;
+  // one phone passed back and forth, or two phones joined by a link (duel-online.js)
+  let online=new URLSearchParams(location.search).get('play')==='online';
   const hash=s=>{let h=5381;for(const c of s)h=(h*33+c.codePointAt(0))>>>0;return h.toString(36);};
   const levelWord=()=>level==='easy'?'':levels.find(([id])=>id===level)[1].toLowerCase()+' ';
   const topicName=()=>topic&&topic!=='mixed'&&CATEGORY_CONFIG[window.RealmRounds.resolve(topic)]?.label||'Mixed trivia';
@@ -31,15 +33,16 @@
   function setup(){
     focusMode(false);solo=null;
     root.innerHTML=`<form class="r-game-card" id="duel-settings">
-      <h2>Choose your players</h2>
+      <div class="rd-mode" role="group" aria-label="How do you want to play?"><button type="button" data-mode="same">One phone<small>Pass it back and forth</small></button><button type="button" data-mode="online">Two phones<small>Send a link, play live</small></button></div>
+      <h2 class="sr-only">Choose your players</h2>
       <div class="rd-players">${names.map((name,i)=>`<label class="rd-seat" for="duel-p${i+1}"><span><b aria-hidden="true">${i+1}</b>Player ${i?'two':'one'}</span><input class="r-search" id="duel-p${i+1}" maxlength="20" value="${esc(name)}" autocomplete="off"></label>`).join('')}</div>
       <fieldset class="rd-picks"><legend>Pick a topic</legend>${picks.map(([id,name])=>`<button type="button" data-topic="${id}" aria-pressed="false">${name}</button>`).join('')}<button type="button" data-more aria-pressed="false">More</button></fieldset>
       <label class="rd-topic" for="duel-topic" hidden>All topics<select class="r-select" id="duel-topic"></select></label>
       <fieldset class="rd-levels"><legend class="sr-only">Level</legend>${levels.map(([id,name])=>`<label><input type="radio" name="duel-level" value="${id}" ${id===level?'checked':''}><span>${name}</span></label>`).join('')}</fieldset>
-      <label class="rd-timer"><input type="checkbox" id="duel-timed" ${timed?'checked':''}>15 seconds per question</label>
+      <label class="rd-timer" data-same><input type="checkbox" id="duel-timed" ${timed?'checked':''}>15 seconds per question</label>
       <div role="alert" id="duel-error"></div>
-      <button class="r-button" type="submit">Start the duel <span aria-hidden="true">→</span></button>
-      <button class="r-button secondary" type="button" id="duel-solo">Playing alone? Challenge a friend</button>
+      <button class="r-button" type="submit"></button>
+      <button class="r-button secondary" type="button" id="duel-solo" data-same>Playing alone? Challenge a friend</button>
       ${hub}</form>`;
     window.RealmRounds.fill(root.querySelector('#duel-topic'),topic);
     const select=root.querySelector('#duel-topic'),all=root.querySelector('.rd-topic'),more=root.querySelector('[data-more]');
@@ -53,6 +56,20 @@
     more.onclick=()=>{sync(true);select.focus();};
     sync();
     root.querySelectorAll('input.r-search').forEach(input=>input.onfocus=()=>input.select());
+    const submit=root.querySelector('form [type=submit]');
+    const mode=next=>{
+      online=next;
+      root.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.mode==='online')===online)));
+      root.querySelector('.rd-players').classList.toggle('one',online);
+      root.querySelectorAll('[data-same],.rd-players .rd-seat:nth-child(2)').forEach(el=>el.hidden=online);
+      root.querySelector('.rd-players .rd-seat span').lastChild.textContent=online?'Your name':'Player one';
+      const first=root.querySelector('#duel-p1');first.placeholder=online?'Your name':'Player one';
+      if(online&&first.value==='Player one')first.value='';else if(!online&&!first.value)first.value='Player one';
+      submit.innerHTML=(online?'Create a duel link':'Start the duel')+' <span aria-hidden="true">→</span>';
+      root.querySelector('#duel-error').textContent='';
+    };
+    root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>mode(b.dataset.mode==='online'));
+    mode(online);
     root.querySelector('#duel-solo').onclick=()=>{
       level=root.querySelector('[name=duel-level]:checked').value;timed=root.querySelector('#duel-timed').checked;topic=root.querySelector('#duel-topic').value;
       const list=draw(5);
@@ -67,6 +84,12 @@
       level=root.querySelector('[name=duel-level]:checked').value;
       timed=root.querySelector('#duel-timed').checked;
       topic=root.querySelector('#duel-topic').value;
+      if(online){
+        if(!root.querySelector('#duel-p1').value.trim()){root.querySelector('#duel-error').textContent='Enter your name, so your friend knows who it is.';root.querySelector('#duel-p1').focus();return;}
+        submit.disabled=true;submit.textContent='Creating your link…';
+        window.DuelOnline.create({root,back:setup,name:names[0],topic,level}).catch(error=>{if(!submit.isConnected)return;submit.disabled=false;mode(true);root.querySelector('#duel-error').textContent=error.message||'The online service is unavailable. Try again, or play on one phone.';});
+        return;
+      }
       begin();
     };
   }
@@ -253,10 +276,10 @@
     window.scrollTo({top:0});root.querySelector('#duel-again').focus({preventScroll:true});
   }
   document.addEventListener('keydown',e=>{
-    if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||locked||!/^[1-4]$/.test(e.key))return;
+    if(window.DuelOnline?.active()||e.repeat||e.ctrlKey||e.altKey||e.metaKey||locked||!/^[1-4]$/.test(e.key))return;
     if(root.querySelector('[data-answer]'))(solo?soloAnswer:answer)(Number(e.key)-1);
   });
   window.addEventListener('pagehide',clear);
   window.addEventListener('pageshow',e=>{if(e.persisted&&!locked&&root.querySelector('[data-answer]'))solo?soloQuestion():question();});
-  if(!invited())setup();
+  if(!window.DuelOnline?.enter({root,back:setup})&&!invited())setup();
 })();
