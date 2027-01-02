@@ -80,7 +80,7 @@ def brand():
 
 def header(current=''):
     primary=[('categories.html','All games'),('arcade.html','Arcade'),('categories.html?filter=trivia','Trivia'),('duel-games.html','Duels'),('#collections' if current=='index.html' else '/#collections','Hubs')]
-    extra=[('daily.html','Daily Ten'),('group-hub.html','Play together'),('identity-lab.html','Personality quizzes'),('categories.html?filter=saved','Favorites'),('game-guides.html','Guides'),('directory.html','Full directory')]
+    extra=[('daily.html','Daily Ten'),('group-hub.html','Play together'),('identity-lab.html','Personality quizzes'),('categories.html?filter=saved','Favorites'),('game-guides.html','Guides'),('question-lists.html','Question lists'),('directory.html','Full directory')]
     def links(items):
         return ''.join(f'<a href="{url if url.startswith(("#","/")) else "/"+url}"'+(' aria-current="page"' if current==url else '')+f'>{label}</a>' for url,label in items)
     return f'''<a class="qr-skip" href="#main-content">Skip to content</a>
@@ -527,6 +527,8 @@ def main():
     build_rapid(page,head,related_for)
     from play_pages import build as build_play_pages
     build_play_pages(page)
+    from question_pages import build as build_question_pages
+    build_question_pages(page)
     removed=normalize_archive();build_aliases();build_directory();count=sitemap()
     print(json.dumps({'generated_pages':len(GENERATED),'redirect_aliases':len(ALIASES),'removed_repeated_blocks':removed,'sitemap_urls':count}))
 
