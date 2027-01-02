@@ -83,6 +83,17 @@ function drawSatellite(polities) {
   lines((a, b) => a !== b && key(a) !== key(b), '#ffffff70', .6);
   lines((a, b) => a !== b && key(a) !== key(b) && !!(owner[a.properties.name] || owner[b.properties.name]), '#ffffffc0', 1);
 }
+/* a scenario with its own map: its states over the satellite picture */
+function drawWorld(id) {
+  const L = StoryMap.layer(id, 0, true), S = StoryMap.states(id), one = 360 / W;
+  if (sat) ctx.drawImage(sat, 0, 0, W, H); else { ctx.fillStyle = '#10497a'; ctx.fillRect(0, 0, W, H); }
+  ctx.save(); ctx.setTransform(W / 360, 0, 0, H / 180, W / 2, H / 2); ctx.lineJoin = ctx.lineCap = 'round';
+  L.shapes.forEach((s, i) => { if (S[i].kind === 'empty') return; ctx.globalAlpha = S[i].wild ? .34 : .68; ctx.fillStyle = S[i].color; ctx.fill(s.path, 'evenodd'); });
+  ctx.globalAlpha = 1; const line = (set, colour, width) => { ctx.strokeStyle = colour; ctx.lineWidth = width * one * W / 2048; for (const m of set) ctx.stroke(m.path); };
+  if (StoryMap.inner(id)) line(StoryMap.layer('ours', 0, true).firm, '#ffffff55', .7);
+  line(L.firm, '#04101fc0', 2.6); line(L.firm, '#fff3d6', 1.1);
+  ctx.restore();
+}
 /* white where there is land: gives the shader exact coasts */
 function landMask() {
   const c = document.createElement('canvas'); c.width = 2048; c.height = 1024;
@@ -139,8 +150,9 @@ function paint(polities = [], hi = null) {
   paintState = {polities, hi};
   if (!topo) return;
   /* drawing the map is the expensive part: keep it, and only lay the highlight on top */
-  const id = JSON.stringify(polities);
-  if (id !== cachedId) { drawMap(polities); cache.getContext('2d').drawImage(tex, 0, 0); cachedId = id; }
+  const own = polities.world && window.StoryMap ? polities.world : '', fresh = own && StoryMap.ready(own), id = (fresh ? own : '') + JSON.stringify(polities);
+  if (own && !fresh) StoryMap.need(own).then(() => { if (paintState.polities === polities) paint(polities, paintState.hi); }).catch(e => console.error('map', e));
+  if (id !== cachedId) { if (fresh) drawWorld(own); else drawMap(polities); cache.getContext('2d').drawImage(tex, 0, 0); cachedId = id; }
   else if (hi === shown) return;
   else ctx.drawImage(cache, 0, 0);
   shown = hi;
@@ -210,7 +222,7 @@ function centre(name) {
   return [Math.asin(v.y) / rad, Math.atan2(-v.z, v.x) / rad];
 }
 
-let flight = null, vel = [0, 0], last = 0, frameInset = null, target = null, readAt = 0, onHover = null;
+let flight = null, vel = [0, 0], last = 0, frameInset = null, target = null, readAt = 0, onHover = null, onTouch = null;
 const sats = [];
 function fly(lat, lon, dist) {
   spin = false; vel = [0, 0];
@@ -228,6 +240,7 @@ function setMarks(list) {
   marks = list.map(m => {
     const el = document.createElement(m.onClick ? 'button' : 'span');
     el.className = 'lab' + (m.seen ? ' seen' : '') + (m.cls ? ' ' + m.cls : ''); el.textContent = m.text;
+    if (m.img) { const i = new Image(); i.src = m.img; i.alt = ''; i.onerror = () => i.remove(); el.prepend(i); el.setAttribute('aria-label', m.text); }
     if (m.onClick) el.onclick = m.onClick;
     if (m.onClick && m.seen === undefined && !m.cls) el.classList.add('bloc');
     if (!m.onClick && !m.cls) el.classList.add('name');
@@ -300,7 +313,7 @@ function setArcs(points, color) {
 
 const isSpot = el => el.tagName === 'BUTTON' && !el.classList.contains('bloc');
 /* game beacons first, then the names of powers, then places */
-const rank = el => el.classList.contains('beacon') ? 0 : isSpot(el) ? 2 : 1;
+const rank = el => el.classList.contains('now') ? -1 : el.classList.contains('beacon') || el.classList.contains('teaser') ? 0 : isSpot(el) ? 2 : 1;
 function frame(now = 0) {
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
@@ -357,9 +370,11 @@ function frame(now = 0) {
     if (!visible) continue;
     const s = m.p.clone().project(camera), x = (s.x + 1) / 2 * w, y = (1 - s.y) / 2 * h;
     m.el.classList.remove('dot');
-    const spot = isSpot(m.el), mw = m.el.offsetWidth, mh = m.el.offsetHeight, left = spot ? x - 11 : x - mw / 2;
+    /* names stay clear of the card beside or below the globe */
+    if (x > w - insetX - 24 || (!isSpot(m.el) && (x > w - insetX - m.el.offsetWidth / 2 - 4 || y > h - insetY - 40 && insetY))) { m.el.style.display = 'none'; continue; }
+    const tease = m.el.classList.contains('teaser'), spot = isSpot(m.el), mw = m.el.offsetWidth, mh = m.el.offsetHeight, left = spot && !tease ? x - 11 : x - mw / 2;
     let rect = null, dy = 0;
-    for (dy of spot ? [0, 32, -32, 64, -64] : [0, 20, -20]) {
+    for (dy of tease ? [0] : spot ? [0, 32, -32, 64, -64] : [0, 20, -20]) {
       const r = [left, y + dy - mh / 2, left + mw, y + dy + mh / 2];
       if (!hits(r)) { rect = r; break; }
     }
@@ -404,10 +419,9 @@ function hover(e) {
   const tag = document.getElementById('cursorTag'); if (!tag || e.pointerType !== 'mouse') return;
   if (e.buttons) { tag.hidden = true; return; }
   if (e.timeStamp - hoverAt < 70) return; hoverAt = e.timeStamp;
-  const at = locate(e), name = at && countryAt(at.lat, at.lon);
+  const at = locate(e), name = at && (onHover ? onHover(at.lat, at.lon) : countryAt(at.lat, at.lon));
   tag.hidden = !name; if (!name) return;
-  const rule = onHover?.(name);
-  tag.textContent = `${name.toUpperCase()}   ${fmt(at.lat, at.lon)}${rule ? '\n' + rule : ''}`;
+  tag.textContent = `${name.toUpperCase()}   ${fmt(at.lat, at.lon)}`;
   tag.style.transform = `translate(${at.x + 16}px,${at.y + 16}px)`;
 }
 
@@ -430,7 +444,7 @@ function controls() {
     vel = [Math.max(-140, Math.min(140, -dx * k / gap)), Math.max(-90, Math.min(90, dy * k / gap))];
   });
   const up = e => {
-    const had = pts.delete(e.pointerId); pinch = 0;
+    const had = pts.delete(e.pointerId); pinch = 0; onTouch?.();
     if (e.timeStamp - moveAt > 80 || still || moved <= 6) vel = [0, 0];
     if (!had || moved > 6 || e.type !== 'pointerup' || !onPick) return;
     const r = cv.getBoundingClientRect(), ray = new THREE.Raycaster();
@@ -562,7 +576,7 @@ function flat(canvas, polities, box) {
     line.forEach(([lon, lat], i) => g[i && Math.abs(lon - line[i - 1][0]) < 180 ? 'lineTo' : 'moveTo'](X(lon), Y(lat)));
   g.stroke();
 }
-return {data: () => ({topo, features}), lock, unlock, hover: f => { onHover = f; }, compare, reveal, solid, wave, frame: el => { frameInset = el; dirty = true; }, init, flat, paint, setArcs, fly, zoom, setMarks, centre, countryAt,
+return {data: () => ({topo, features}), touched: f => { onTouch = f; }, lock, unlock, hover: f => { onHover = f; }, compare, reveal, solid, wave, frame: el => { frameInset = el; dirty = true; }, init, flat, paint, setArcs, fly, zoom, setMarks, centre, countryAt,
   names: () => names, setPick: f => { onPick = f; cv.classList.toggle('pick', !!f); },
   autoSpin: v => { spin = v; dirty = true; }};
 })();

@@ -21,3 +21,13 @@ test('the length of an answer does not give it away',()=>{
   const all=box.PASSES.ids.flatMap(id=>Object.values(box.PASSES.get(id).cases)),shorter=all.filter(c=>c.here.length<c.decoy.length).length;
   assert.ok(shorter>all.length*.3&&shorter<all.length*.7,`the right answer is shorter in ${shorter} of ${all.length}`);
 });
+
+test('every scenario has a complete map that belongs to the same build', () => {
+  const dir = path.join(__dirname, '..', 'elsewhen'), read = n => JSON.parse(fs.readFileSync(path.join(dir, 'maps', n + '.json'), 'utf8'));
+  const pieces = Math.max(...read('land-0').a.flatMap(a => [a[0], a[1]])) + 1, hi = Math.max(...read('land-1').a.flatMap(a => [a[0], a[1]])) + 1;
+  for (const id of ['ours', 'ww1', 'ottoman', 'axis', 'nuclear1962', 'baghdad', 'rome', 'ussr', 'plague', 'nointernet', 'tsunami']) {
+    const m = read(id); assert.ok(m.o.length >= Math.max(pieces, hi), id + ' has too few pieces');
+    assert.equal(Math.max(...m.o), m.s.length - 1, id); for (const s of m.s) assert.match(s[1], /^#[0-9a-f]{6}$/i, id + ' ' + s[0]);
+  }
+  assert.match(fs.readFileSync(path.join(dir, 'storymap.js'), 'utf8'), /const BUILD = '[0-9a-f]{8}'/);
+});

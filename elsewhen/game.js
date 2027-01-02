@@ -323,5 +323,10 @@ function close() {
   document.body.classList.remove('play');
   Globe.solid(); Globe.frame(null); Globe.setMarks([]); Globe.setArcs([]);
 }
-return {open, close, active: () => !!root};
+/* the three trophies of a world, for the museum */
+function prizes(w) {
+  if (w.id === 'ww1') return germany(w).sectors.map(s => s.reward);
+  const p = window.PASSES.get(w.id); return p ? p.sectors.map(s => [`<img src="${E(s.reward[0])}" alt="" loading="lazy">`, s.reward[1]]) : [];
+}
+return {open, close, prizes, active: () => !!root};
 })();

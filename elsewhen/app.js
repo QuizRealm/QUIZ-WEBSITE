@@ -13,6 +13,12 @@ const store = {
 const progress = store.get('progress', {});   // {worldId:{seen:[],best:0}}
 const parse = w => ({...w, polities: w.polities.map(p => typeof p === 'string' ? (([name, color, c]) => ({name, color, countries: c.split(',')}))(p.split('|')) : p)});
 const curated = WORLDS.map(parse);
+/* each scenario has its own world map; the list of territories carries its name */
+const NEWER = {ww1: 'ww1', ww2: 'axis', cuba: 'nuclear1962', nonet: 'nointernet', baghdad: 'baghdad', rome: 'rome', ussr: 'ussr', plague: 'plague', tsunami: 'tsunami'};
+curated.forEach(w => { if (NEWER[w.id]) w.polities.world = NEWER[w.id]; });
+Object.entries(window.STORIES || {}).forEach(([id, x]) => { (x.polities ||= []).world = id; });
+const mapOf = () => world && !real && era < 0 ? world.polities.world : null;
+const stateAt = (lat, lon) => { const id = mapOf(); if (!id || !StoryMap.ready(id)) return null; const i = StoryMap.at(id, lat, lon); return i < 0 ? null : StoryMap.states(id)[i]; };
 const chainsOf = w => w.chains || [w.chain];
 let shared = [], world = null, tab = 'overview', real = false, cap = {}, chat = [], game = null, filter = 'all', aiStop = null;
 
@@ -30,8 +36,12 @@ function unlocked(w) {
   return w.artifacts.map((_, i) => [true, n >= 3, n >= total, p.best > 0, p.best >= 1300, n >= 6, n >= 9, p.best >= 800, p.best >= 1600, p.best >= 1900][i] ?? false);
 }
 const HOW = ['Enter this world', 'Open 3 hotspots', 'Open every hotspot', 'Finish the challenge', 'Score 1,300 in the challenge', 'Open 6 hotspots', 'Open 9 hotspots', 'Score 800', 'Score 1,600', 'Score 1,900'];
-const countArt = () => [...curated, ...shared].reduce((a, w) => a + (progress[w.id] ? unlocked(w).filter(Boolean).length : 0), 0);
-const refreshCount = () => $('museumCount').textContent = countArt();
+const museumHooks = {
+  older: id => find(OLDER[id] || id) || null, oldUnlocked: id => { const w = find(OLDER[id] || id); return w && progress[w.id] ? unlocked(w) : []; },
+  art: (w, i) => Deep.artifact(w, i) || Art.artifact(w, w.artifacts[i]), prizes: id => Game.prizes(id === 'ww1' ? find('ww1') : {id}),
+  back: () => home(), enter: id => id === 'ww1' ? enter(find('ww1')) : storyOf(id)
+};
+const refreshCount = () => $('museumCount').textContent = Museum.count(museumHooks);
 const artHTML = (w, a, open, i) => open
   ? `<button class="art" data-art="${i}" data-w="${E(w.id)}">${Deep.artifact(w, i) || Art.artifact(w, a)}</button>`
   : `<div class="art locked"><b>Locked</b><span>${E(HOW[i])}</span></div>`;
@@ -44,12 +54,17 @@ function drawGlobe(hi) {
   if (real) return Globe.setMarks([]);
   const seen = prog(world.id).seen;
   const marks = world.spots.map((s, i) => ({lat: s[1], lon: s[2], text: s[0], seen: seen.includes(i), onClick: () => openSpot(i)}));
-  world.polities.forEach(p => { const c = Globe.centre(p.countries[0]); if (c) marks.unshift({lat: c[0], lon: c[1], text: p.name, onClick: Deep.of(world)?.blocs[p.name] ? () => { tab = 'overview'; render(); show(Deep.bloc(world, p.name)); } : null}); });
+  const own = mapOf();
+  if (own && StoryMap.ready(own)) StoryMap.states(own).filter(x => x.name && !x.wild && x.kind !== 'empty').sort((a, b) => b.area - a.area).slice(0, 16).forEach(x => marks.unshift({lat: StoryMap.unmiller(x.label[1]), lon: x.label[0], text: x.name}));
+  else if (own) { const w = world; StoryMap.need(own).then(() => { if (world === w && !game && !Game.active()) drawGlobe(); }).catch(() => {}); }
+  else world.polities.forEach(p => { const c = Globe.centre(p.countries[0]); if (c) marks.unshift({lat: c[0], lon: c[1], text: p.name, onClick: Deep.of(world)?.blocs[p.name] ? () => { tab = 'overview'; render(); show(Deep.bloc(world, p.name)); } : null}); });
   Globe.setMarks(marks);
 }
 function setReal(v) { if (era >= 0) { stopEras(); era = -1; if (world) render(); } real = v; $('vAlt').classList.toggle('on', !v); $('vReal').classList.toggle('on', v); drawGlobe(); tip(v ? 'Our real 2026 borders.' : ''); }
 function tip(t) { $('tip').textContent = t; $('tip').hidden = !t; }
-function explorePick(name) {
+function explorePick(name, lat, lon) {
+  const own = lat === undefined ? null : stateAt(lat, lon);
+  if (own) return tip(own.kind === 'empty' ? '' : own.text ? `${own.name}: ${own.text}` : `${own.name}: as in our world.`);
   if (!name) return tip('');
   const p = !real && world?.polities.find(p => p.countries.includes(name));
   drawGlobe(name);
@@ -145,7 +160,7 @@ function endReel() { const d = reel?.done; reel = null; $('caption').hidden = tr
 /* ---------- screens ---------- */
 function home() {
   Globe.unlock(); Game.close(); Story.close(); stopEras(); era = -1; $('timeline').hidden = true;
-  world = null; game = null; real = false; aiStop?.abort(); endReelSilently(); Globe.setPick(explorePick); Globe.fly(24, 15, 4); Globe.autoSpin(true);
+  world = null; game = null; real = false; aiStop?.abort(); endReelSilently(); Globe.setPick(explorePick); Globe.fly(24, 15, 4); Globe.autoSpin(true); Museum.close();
   $('tabs').hidden = true; $('viewSwitch').hidden = true; $('crumb').textContent = ''; tip(''); drawGlobe(); refreshCount();
   const art = w => w.grim ? '' : Art.postcard(w, w.spots[0][0], {scene: true});
   const card = w => `<button class="world" data-world="${E(w.id)}"><span class="cover" style="--c:${E(w.accent)}">${art(w)}<img src="${E(cover(w))}" alt="" loading="lazy" onerror="this.remove()"></span><div class="txt"><b>${E(w.title)}</b><span>${E(w.short)}</span></div><em class="stars" aria-label="${stars(progress[w.id]?.best || 0)} of 3 stars">${progress[w.id]?.best ? starText(progress[w.id].best) : ''}</em></button>`;
@@ -162,13 +177,18 @@ function home() {
   <div class="row"><button id="create" ${cap.sample ? '' : 'disabled'}>Build this world</button></div>
   <p class="small mut" id="createNote">${cap.sample ? 'Uses your Claude usage. Created worlds are saved for other players of this page, so leave out personal details.' : 'Live world building works when this game is opened on claude.ai while signed in.'}</p>` : ''}
   ${shared.length ? `<h3>Worlds players have created</h3><div class="worlds">${shared.map(card).join('')}</div>` : ''}
-  <p class="small mut">Satellite imagery: NASA Earth Observatory.</p>
+  <p class="small mut">Satellite imagery: NASA Earth Observatory. Land, relief and borders drawn from Natural Earth data.</p>
   ${window.RealmPrivacy ? '<p class="small"><button id="privacy">Privacy choices</button> <a href="/privacy.html" style="color:inherit">Privacy details</a></p>' : ''}`;
   $('body').scrollTop = 0;
+  Teaser.open({first: 'ww1', enter: museumHooks.enter, polities: id => id === 'ww1' ? find('ww1').polities : window.STORIES[id].polities});
 }
+/* resting on a world in the list shows it on the globe */
+let rest = 0;
+$('body').addEventListener('pointerover', e => { const b = e.pointerType === 'mouse' && !world && e.target.closest('.feature1'); clearTimeout(rest); if (b) rest = setTimeout(() => Teaser.go(b.dataset.story || b.dataset.world), 350); });
 function endReelSilently() { Cinema.stop(); reel = null; $('caption').hidden = true; document.body.classList.remove('cinematic'); hush(); }
 
 function enter(w, quiet) {
+  Teaser.close();
   Globe.unlock(); Game.close(); Story.close(); aiStop?.abort(); stopEras(); era = -1;
   world = w; tab = 'overview'; real = false; chat = []; game = null; filter = 'all';
   prog(w.id); save(); refreshCount();
@@ -293,14 +313,11 @@ Write one day in 2026 in the parallel life of a fictional person: age ${me.age |
 function artifacts() {
   const open = unlocked(world);
   show(`<h2>Artifacts from this world</h2><p class="mut">${open.filter(Boolean).length} of ${world.artifacts.length} collected. Tap one to read its story.</p>
-  <div id="story"></div><div class="arts">${world.artifacts.map((a, i) => artHTML(world, a, open[i], i)).join('')}</div>`);
+  <div id="artStory"></div><div class="arts">${world.artifacts.map((a, i) => artHTML(world, a, open[i], i)).join('')}</div>`);
 }
 function museum() {
-  Globe.unlock(); Game.close(); stopEras(); era = -1; $('timeline').hidden = true;
-  if (game) game = null;
-  const visited = [...curated, ...shared].filter(w => progress[w.id]);
-  endReelSilently(); $('tabs').hidden = true; world = null; real = false; $('viewSwitch').hidden = true; $('crumb').textContent = 'Museum'; Globe.setPick(explorePick); drawGlobe();
-  show(`<h2>Museum of things that never existed</h2><div id="story"></div>${visited.length ? visited.map(w => `<h3>${E(w.title)}</h3><div class="arts">${w.artifacts.map((a, i) => artHTML(w, a, unlocked(w)[i], i)).join('')}</div>`).join('') : '<p class="mut">Your shelves are empty. Visit a world to collect its first artifact.</p>'}<div class="row"><button class="primary" id="goHome">Choose a world</button></div>`);
+  const from = world ? world.polities.world : null;
+  Teaser.close(); Globe.unlock(); Game.close(); Story.close(); stopEras(); era = -1; endReelSilently(); tip(''); Museum.open(museumHooks, from);
 }
 
 /* ---------- challenge: sort, locate, trace ---------- */
@@ -525,6 +542,7 @@ function story() {
 /* the nine later worlds: their story, their Border Pass, and the older pages about the same world */
 const OLDER = {axis: 'ww2', nuclear1962: 'cuba', nointernet: 'nonet', baghdad: 'baghdad', rome: 'rome', ussr: 'ussr', plague: 'plague', tsunami: 'tsunami'};
 function storyOf(id) {
+  Teaser.close(); Museum.close();
   endReelSilently(); stopEras();
   const s = window.STORIES[id], w = {id, title: s.title, polities: s.polities}, older = find(OLDER[id]);
   const archive = older ? () => enter(older) : null, back = () => storyOf(id);
@@ -547,7 +565,7 @@ function mission() {
 }
 
 /* what the cursor readout says about a country */
-Globe.hover(name => { const p = world && !real && world.polities.find(p => p.countries.includes(name)); return p ? 'RULED BY ' + p.name.toUpperCase() : ''; });
+Globe.hover((lat, lon) => stateAt(lat, lon)?.name || Globe.countryAt(lat, lon));
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { audio?.suspend(); hush(); } else if (sound) audio?.resume(); });
 
@@ -589,7 +607,7 @@ document.addEventListener('click', e => {
   if (d.dilemma) { $('dilOut').textContent = world.dilemma[1][+d.dilemma][1]; return chime(true); }
   if (d.film) { endReelSilently(); return Cinema.play(world, window.FILMS[world.id][+d.film], {say: speak, hush}); }
   if (d.obj) { $('objOut').textContent = world.objects[+d.obj][1]; return; }
-  if (d.art) { const w = find(d.w), a = w.artifacts[+d.art]; $('story').innerHTML = `<div class="card big">${Deep.artifact(w, +d.art) || Art.artifact(w, a)}<b>${E(a[1])}</b><br>${E(a[4])}</div>`; $('story').scrollIntoView({block: 'nearest'}); return; }
+  if (d.art) { const w = find(d.w), a = w.artifacts[+d.art]; $('artStory').innerHTML = `<div class="card big">${Deep.artifact(w, +d.art) || Art.artifact(w, a)}<b>${E(a[1])}</b><br>${E(a[4])}</div>`; $('artStory').scrollIntoView({block: 'nearest'}); return; }
   if (d.q) { $('q').value = d.q; return send(); }
   if (d.sort) return sortAnswer(d.sort, b);
   if (d.chain) { game.order.push(+d.chain); if (game.order.length === game.chain.length) chime(game.order.every((v, i) => v === i)); return chainView(); }
