@@ -44,6 +44,7 @@ def build_home(catalog, card, page):
         <button type="button" aria-label="Next feature" data-step="1"></button>
       </div>
     </section>
+    <a class="home-daily" href="/daily-games.html"><span><b>Daily games</b><small>Five new puzzles today. Keep your streak going.</small></span><i>Play today’s set <span aria-hidden="true">→</span></i></a>
     <section class="showroom" id="collections" aria-labelledby="collections-title">
       <div class="row-title"><h2 id="collections-title">Explore hubs</h2><a href="/directory.html#collections">All hubs</a></div>
       <div class="hub-row">'''

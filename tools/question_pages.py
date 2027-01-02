@@ -1,6 +1,7 @@
 """Question pages: lists people can read aloud, with a one-at-a-time mode on top.
 Content: site/question-pages/*.txt
   === slug | qa or cards | page title | meta description | heading | intro
+  + duel topic                  puts a live 1v1 duel on that topic at the top
   > url | label                 a link to a matching game (repeat as needed)
   ## Round name | one line about it
   question | answer             (qa)        or one prompt per line (cards)
@@ -24,6 +25,7 @@ def load():
                 page = dict(file=slug + '.html', kind=kind, title=title, meta=meta, heading=heading, intro=intro, links=[], rounds=[], notes=[]); pages.append(page); notes = False
             elif notes: page['notes'].append(line)
             elif line == '%%': notes = True
+            elif line.startswith('+ duel '): page['duel'] = line[7:].strip()
             elif line.startswith('> '): page['links'].append([p.strip() for p in line[2:].split(' | ')])
             elif line.startswith('## '):
                 name, about = [p.strip() for p in (line[3:] + ' | ').split(' | ')[:2]]; page['rounds'].append([name, about, []])
@@ -42,7 +44,8 @@ def load():
 # Strong pages that should point readers to the matching lists.
 LINKS = {
     '100-bollywood-trivia-questions.html': ('More Bollywood quizzes', ['funny-bollywood-quiz-with-answers', 'bollywood-emoji-quiz', '90s-bollywood-quiz', 'bollywood-songs-quiz']),
-    'best-2-player-trivia-games.html': ('Questions to read out', ['quiz-questions-for-two-people', 'which-came-first-questions-and-answers', 'funny-bollywood-quiz-with-answers']),
+    'duel.html': ('Duels by subject, with questions to read out', ['general-knowledge-quiz-1v1', 'football-trivia-questions', 'movie-trivia-questions', 'music-trivia-questions', 'geography-trivia-questions', 'history-trivia-questions', 'science-trivia-questions', 'space-trivia-questions', 'food-trivia-questions']),
+    'best-2-player-trivia-games.html': ('Questions to read out', ['general-knowledge-quiz-1v1', 'quiz-questions-for-two-people', 'which-came-first-questions-and-answers', 'funny-bollywood-quiz-with-answers']),
     'which-came-first.html': ('Read it out at a party', ['which-came-first-questions-and-answers', 'quiz-questions-for-two-people']),
     'fun-relationship-questions-couples-trivia.html': ('More questions for two', ['questions-to-ask-your-partner', 'truth-or-dare-questions-for-couples', 'this-or-that-questions', 'quiz-questions-for-two-people']),
     'would-you-rather-questions-couples.html': ('More questions for two', ['this-or-that-questions', 'truth-or-dare-questions-for-couples', 'questions-to-ask-your-partner']),
@@ -70,7 +73,7 @@ def build(page):
     pages = load(); text = lambda s: html.escape(s, quote=False)
     for index, p in enumerate(pages):
         out = [f'<p class="r-breadcrumb"><a href="/">Home</a> / <a href="/{HUB}">Question lists</a></p><header class="qp-head"><h1>{text(p["heading"])}</h1><p>{text(p["intro"])}</p></header>',
-               f'<div id="cards-app" data-kind="{p["kind"]}" hidden></div>']
+               (f'<div class="r-game-shell" id="duel-app" data-topic="{p["duel"]}"><p>Loading the questions…</p></div><h2>One question at a time</h2>' if p.get('duel') else '') + f'<div id="cards-app" data-kind="{p["kind"]}" hidden></div>']
         if p['links']: out.append('<nav class="qp-games" aria-label="Play a game">' + ''.join(f'<a href="/{u}">{text(l)} →</a>' for u, l in p['links']) + '</nav>')
         if len(p['rounds']) > 2: out.append('<nav class="qp-jump" aria-label="Jump to a section">' + ''.join(f'<a href="#part-{i}">{text(n)}</a>' for i, (n, _, _) in enumerate(p['rounds'], 1)) + '</nav>')
         number = 0
@@ -83,7 +86,7 @@ def build(page):
         more = [pages[(index + step) % len(pages)] for step in range(1, min(7, len(pages)))]
         out.append('<h2>More question lists</h2><ul class="qp-more">' + ''.join(f'<li><a href="/{m["file"]}">{text(m["heading"])}</a></li>' for m in more) + '</ul>')
         out.append('<nav class="r-related" aria-label="Explore more games"><h2>Something else to try</h2><a href="/duel.html">Trivia Duel for two</a><a href="/guess-the-top-answers.html">Guess the Top Answers</a><a href="/group-hub.html">Host a quiz</a><a href="/arcade.html">Arcade</a></nav>')
-        page(p['file'], p['title'] + ' | TheQuizRealm', p['meta'], ''.join(out), scripts=['assets/question-cards.js'], prose=True)
+        page(p['file'], p['title'] + ' | TheQuizRealm', p['meta'], ''.join(out), scripts=(['data.js', 'assets/rounds.js', 'assets/duel-online.js', 'assets/duel.js'] if p.get('duel') else []) + ['assets/question-cards.js'], prose=True)
     if not pages: return
     hub = '<p class="r-breadcrumb"><a href="/">Home</a> / Question lists</p><h1>Question lists for quizzes, parties and couples</h1><p>Read them out at the table, print them, or go through them one at a time on your phone. The quiz lists come with answers.</p><div id="cards-app" hidden></div>'
     for kind, label in (('qa', 'Quiz questions with answers'), ('cards', 'Questions for friends and couples')):

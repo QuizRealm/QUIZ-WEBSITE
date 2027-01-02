@@ -79,6 +79,21 @@ def build_new_games(catalog, page, card):
         share = f"assets/share-{game['slug']}.jpg"
         page(url, game['page_title'], game['meta'], body, scripts=game['scripts'], **({'image': share} if (ROOT / share).is_file() else {}))
 
+DAILY = [('ten', 'quiz.html?category=mixed&amp;mode=daily', 'assets/thumbs/brain.webp', 'The Daily Ten', 'Ten trivia questions, no clock'),
+         ('top', 'name-the-top-10.html', 'assets/name-the-top-10.svg', 'Name the Top 10', 'Fill in the whole list'),
+         ('country', 'guess-the-country.html', 'assets/guess-the-country.svg', 'Guess the Country', 'One outline, six guesses'),
+         ('sudoku', 'sudoku.html?play=daily', 'assets/sudoku.svg', 'Daily Sudoku', 'The same medium grid for everyone'),
+         ('words', 'word-search.html?play=daily', 'assets/word-search.svg', 'Daily Word Search', 'Twelve words, a new theme each day')]
+
+def build_daily_games(page):
+    from play_pages import render
+    text = (ROOT / 'site/game-pages/daily-games.txt').read_text(encoding='utf-8')
+    cards = ''.join(f'<a href="/{url}" data-g="{key}"><img src="/{image}" alt="" width="96" height="64"><span><h2>{name}</h2><p>{about}</p><em>Not played yet</em></span><b>Play</b></a>' for key, url, image, name, about in DAILY)
+    body = ('<header class="r-page-head"><span class="r-eyebrow">New every day</span><h1>Daily games</h1><p>Five puzzles, the same for everyone, new at midnight UTC.</p></header>'
+            f'<div id="daily-app"><p class="dg-date">Today</p><div class="dg-sum"></div><div class="dg-list">{cards}</div><button type="button" class="r-button secondary" id="dg-share" hidden>Share today’s result</button><p id="dg-said" role="status"></p></div>'
+            f'<section class="r-prose r-section">{render([l.strip() for l in text.splitlines() if l.strip()])}</section>')
+    page('daily-games.html', 'Daily Games: 5 Free Puzzles, New Every Day | TheQuizRealm', 'Five free daily games in one place: ten trivia questions, a top 10 list, a mystery country, a sudoku and a word search. New every day, with a streak.', body, scripts=['assets/daily-games.js'])
+
 if __name__ == '__main__':
     lists, boards = write_data()
     print(len(lists), 'lists,', len(boards), 'boards')

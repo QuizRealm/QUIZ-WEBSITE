@@ -59,7 +59,7 @@
     say(`${text.trim().slice(0,60)} is not in the top ten.`,'bad');try{navigator.vibrate?.([40,40,40]);}catch{}
     if(missed.length>=LIVES)end();
   }
-  function end(){over=true;store();if(begun)window.GameEngine?.finishRound('Name the Top 10',found.length,10);finish(true);}
+  function end(){over=true;store();if(day!==null)try{const d=new Set(JSON.parse(localStorage.getItem('qr_daily_days'))||[]);d.add(day);localStorage.setItem('qr_daily_days',JSON.stringify([...d].sort((a,b)=>a-b).slice(-400)));}catch{}if(begun)window.GameEngine?.finishRound('Name the Top 10',found.length,10);finish(true);}
   function finish(fresh){
     const n=found.length,best=n===10?'A perfect ten!':n>=8?'So close to perfect.':n>=5?'A solid list.':'A tough one.';
     root.querySelector('.lg-form').outerHTML=`<div class="lg-end"><strong>${n}<small>/10</small></strong><p>${best}</p><button class="r-button" id="top10-share">Challenge a friend</button><p id="top10-shared" role="status"></p>${day===null?'':'<p class="lg-next">Next list in <b id="top10-clock"></b></p>'}</div>`;

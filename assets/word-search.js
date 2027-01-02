@@ -58,24 +58,26 @@
     return null;
   }
   if(typeof module!=='undefined'&&module.exports){module.exports={THEMES,SIZES,DIRS,build,pick};return;}
-  const {root,$,$$,picks,keep,clock,share,begin,done,buzz}=window.NG;
+  const {root,$,$$,picks,keep,clock,share,begin,done,buzz,seeded,today,logDay}=window.NG;
   let theme=new URLSearchParams(location.search).get('theme'),size=window.NG.saved.size||'medium',back=window.NG.saved.back||false,g,began=0,timer=null;
   theme=Object.keys(THEMES).find(t=>t.toLowerCase()===String(theme).toLowerCase())||window.NG.saved.theme||'Animals';
   if(!THEMES[theme])theme='Animals';if(!SIZES[size])size='medium';
+  let daily=new URLSearchParams(location.search).get('play')==='daily';
   function start(){
+    if(daily){const r=seeded(today()*13+5),names=Object.keys(THEMES);theme=names[Math.floor(r()*names.length)];size='medium';const words=pick(theme,12,12,r),made=build(words,12,[DIRS[0],DIRS[1],DIRS[2],DIRS[6]],r);g={...made,n:12,found:[],shown:0};began=0;clearInterval(timer);begin();return draw();}
     const [,n,count]=SIZES[size];
     const words=pick(theme,n,count),made=build(words,n,back?DIRS:[DIRS[0],DIRS[1],DIRS[2],DIRS[6]])||build(words.slice(0,-3),n,DIRS);
     g={...made,n,found:[],shown:0};began=0;clearInterval(timer);begin();draw();
   }
   function draw(){
     root.innerHTML=`<section class="ng-card"><div class="ws-set"><label>Theme<select class="r-select" id="ws-theme">${Object.keys(THEMES).map(t=>`<option ${t===theme?'selected':''}>${t}</option>`).join('')}</select></label>${picks('size',Object.entries(SIZES).map(([k,v])=>[k,v[0]]),size)}<label class="ng-check"><input type="checkbox" id="ws-back" ${back?'checked':''}> Backwards words</label></div>
-      <div class="ng-bar"><span id="ws-left"></span><strong id="ws-time">0:00</strong></div>
+      <div class="ng-bar">${daily?'<span>Puzzle of the day</span>':''}<span id="ws-left"></span><strong id="ws-time">0:00</strong></div>
       <div class="ws-play"><div class="ws-grid" style="--n:${g.n}" role="img" aria-label="Word search grid, ${g.n} by ${g.n}. Theme: ${theme}"><svg viewBox="0 0 ${g.n} ${g.n}" aria-hidden="true"></svg>${g.grid.map((c,i)=>`<b data-c="${i}">${c}</b>`).join('')}</div>
       <ul class="ws-words">${g.placed.map(p=>p.word).sort().map(w=>`<li data-w="${w}">${w}</li>`).join('')}</ul></div>
       <p class="ng-say" id="ws-say" role="status">Press on the first letter and drag to the last one.</p>
       <div class="ng-tools"><button type="button" id="ws-new">New puzzle</button><button type="button" id="ws-hint">Show one</button><button type="button" id="ws-print">Print</button></div></section>`;
-    $('#ws-theme').onchange=e=>{theme=e.target.value;keep({theme});start();};$$('[data-size]').forEach(b=>b.onclick=()=>{size=b.dataset.size;keep({size});start();});$('#ws-back').onchange=e=>{back=e.target.checked;keep({back});start();};
-    $('#ws-new').onclick=start;$('#ws-print').onclick=()=>window.print();
+    $('#ws-theme').onchange=e=>{daily=false;theme=e.target.value;keep({theme});start();};$$('[data-size]').forEach(b=>b.onclick=()=>{daily=false;size=b.dataset.size;keep({size});start();});$('#ws-back').onchange=e=>{daily=false;back=e.target.checked;keep({back});start();};
+    $('#ws-new').onclick=()=>{daily=false;start();};$('#ws-print').onclick=()=>window.print();
     $('#ws-hint').onclick=()=>{const p=g.placed.find(p=>!g.found.includes(p.word));if(!p)return;tick();g.shown++;mark(p,'hint');};
     const grid=$('.ws-grid');let from=-1,to=-1;
     const cell=e=>{const r=grid.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*g.n),y=Math.floor((e.clientY-r.top)/r.height*g.n);return x<0||y<0||x>=g.n||y>=g.n?-1:y*g.n+x;};
@@ -98,9 +100,9 @@
     $(`[data-w="${p.word}"]`).classList.add('got');say(how?`${p.word} was hiding there.`:`Found ${p.word}.`,how?'':'good');left();if(g.found.length===g.placed.length)finish();
   }
   function finish(){
-    clearInterval(timer);const secs=Math.round((Date.now()-began)/1000);done(g.placed.length-g.shown,g.placed.length);
+    clearInterval(timer);const secs=Math.round((Date.now()-began)/1000);done(g.placed.length-g.shown,g.placed.length);if(daily)logDay(clock(secs));
     const end=document.createElement('div');end.className='ng-end';end.innerHTML=`<h2 tabindex="-1">All ${g.placed.length} words in ${clock(secs)}</h2><p>${g.shown?`You asked for ${g.shown}.`:'And you found every one yourself.'}</p><button class="r-button" id="ws-again">Next puzzle</button><button class="r-button secondary" id="ws-share">Share</button><p id="ng-shared" role="status"></p>`;
-    $('.ng-tools').before(end);$('#ws-again').onclick=start;$('#ws-share').onclick=()=>share(`I found all ${g.placed.length} words in the ${theme} word search in ${clock(secs)}. Your turn:`);$('h2',end).focus({preventScroll:true});$('.ng-say').textContent='';
+    $('.ng-tools').before(end);$('#ws-again').onclick=()=>{daily=false;start();};$('#ws-share').onclick=()=>share(`I found all ${g.placed.length} words in the ${theme} word search in ${clock(secs)}. Your turn:`);$('h2',end).focus({preventScroll:true});$('.ng-say').textContent='';
   }
   start();
 })();

@@ -16,6 +16,8 @@
   function share(text){const el=$('#ng-shared');window.GameEngine?.share(text,'https://thequizrealm.com/'+slug+'.html').then(note=>{if(el)el.textContent=note||'';});}
   const begin=()=>window.GameEngine?.beginRound(document.querySelector('h1').textContent);
   const done=(score,total)=>window.GameEngine?.finishRound(document.querySelector('h1').textContent,score,total);
+  // remembers which days a daily puzzle was finished, for the Daily Games page
+  const logDay=result=>{keep({dayDone:{day:today(),result}});try{const d=new Set(JSON.parse(localStorage.getItem('qr_daily_days'))||[]);d.add(today());localStorage.setItem('qr_daily_days',JSON.stringify([...d].sort((a,b)=>a-b).slice(-400)));}catch{}};
   const buzz=ms=>{try{navigator.vibrate?.(ms);}catch{}};
-  window.NG={root,slug,esc,$,$$,shuffle,seeded,today,clock,picks,share,begin,done,buzz,keep,get saved(){return saved;}};
+  window.NG={root,slug,esc,$,$$,shuffle,seeded,today,clock,picks,share,begin,done,buzz,logDay,keep,get saved(){return saved;}};
 })();

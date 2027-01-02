@@ -98,7 +98,7 @@ def load():
 
 def inline(text):
     text = html.escape(text, quote=False)
-    return re.sub(r'\[([^\]]+)\]\(([a-z0-9-]+\.html)\)', r'<a href="/\2">\1</a>', text)
+    return re.sub(r'\[([^\]]+)\]\(([a-z0-9-]+\.html(?:\?[a-z0-9=&-]+)?)\)', r'<a href="/\2">\1</a>', text)
 
 def render(lines):
     out, faq, list_tag = [], [], None

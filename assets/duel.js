@@ -9,7 +9,7 @@
   const who=()=>(turn+first)%2;
   const focusMode=on=>document.body.classList.toggle('rd-playing',on);
 
-  let topic=new URLSearchParams(location.search).get('category'),results=[[],[]];
+  let topic=new URLSearchParams(location.search).get('category')||document.getElementById('duel-app')?.dataset.topic,results=[[],[]];
   const hub='<a class="rd-hub" href="/duel-games.html">Explore all two-player games →</a>';
   const picks=[['mixed','Mixed'],['movies','Films'],['sport','Sport'],['music','Music'],['bollywood','Bollywood'],['romance','Love'],['geography','Geography'],['history','History'],['science','Science'],['food','Food']];
   /* A challenge link names five questions, so a friend far away can play the same ones. */

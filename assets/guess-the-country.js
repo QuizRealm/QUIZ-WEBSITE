@@ -7,7 +7,7 @@
   const ARROWS=['⬆️','↗️','➡️','↘️','⬇️','↙️','⬅️','↖️'],SIDES=['north','north east','east','south east','south','south west','west','north west'];
   const way=(a,b)=>{const d=(b[5]-a[5])*rad,y=Math.sin(d)*Math.cos(b[4]*rad),x=Math.cos(a[4]*rad)*Math.sin(b[4]*rad)-Math.sin(a[4]*rad)*Math.cos(b[4]*rad)*Math.cos(d);return Math.round(((Math.atan2(y,x)/rad+360)%360)/45)%8;};
   if(typeof module!=='undefined'&&module.exports){module.exports={km,way,plain};return;}
-  const {root,$,$$,picks,keep,seeded,today,share,begin,done,buzz,esc}=window.NG,ALL=window.COUNTRY_SHAPES,TRIES=6;
+  const {root,$,$$,picks,keep,seeded,today,share,begin,done,buzz,esc,logDay}=window.NG,ALL=window.COUNTRY_SHAPES,TRIES=6;
   const order=()=>{const n=ALL.length,a=ALL.map((_,i)=>i),r=seeded(2027);for(let i=n-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
   const ofToday=()=>order()[today()%ALL.length],lookup=new Map();
   ALL.forEach((c,i)=>[c[0],...c[3]].forEach(n=>lookup.set(plain(n),i)));
@@ -18,7 +18,7 @@
     else{const pool=ALL.map((_,i)=>i).filter(i=>(area==='All'||ALL[i][1]===area)&&!seen.includes(i)&&i!==ofToday());at=pool[Math.floor(Math.random()*pool.length)]??0;seen.push(at);if(seen.length>20)seen.shift();tries=[];hints=0;over=false;}
     begin();draw();
   }
-  const store=()=>{if(mode==='daily')keep({daily:{day:today(),tries,hints,over}});};
+  const store=()=>{if(mode!=='daily')return;keep({daily:{day:today(),tries,hints,over}});if(over)logDay(over==='won'?`${tries.length} of ${TRIES} guesses`:'Not this time');};
   const row=i=>{const c=ALL[i],t=ALL[at],d=Math.round(km(c,t)),p=i===at?100:Math.max(0,Math.min(99,Math.round(100-d/200)));return `<li class="${i===at?'hit':''}"><span>${esc(c[0])}</span><small>${i===at?'Correct':d.toLocaleString('en')+' km'}</small><b aria-label="${i===at?'correct':SIDES[way(c,t)]}">${i===at?'🎉':ARROWS[way(c,t)]}</b><i style="--p:${p}%"></i></li>`;};
   function draw(){
     const c=ALL[at],areas=['All',...new Set(ALL.map(x=>x[1]))].sort((a,b)=>a==='All'?-1:a.localeCompare(b));

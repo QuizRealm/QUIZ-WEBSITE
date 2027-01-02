@@ -32,7 +32,7 @@
     return best;
   }
   if(typeof module!=='undefined'&&module.exports){module.exports={make,solve};return;}
-  const {root,$,$$,picks,keep,seeded,today,clock,share,begin,done,buzz}=window.NG;
+  const {root,$,$$,picks,keep,seeded,today,clock,share,begin,done,buzz,logDay}=window.NG;
   let g,level='easy',daily=false,at=-1,notes=false,timer=null,won=false;
   const now=()=>g.time+(g.started?(Date.now()-g.started)/1000:0);
   function start(next,day){
@@ -83,7 +83,7 @@
   }
   function finish(){
     const secs=Math.round(now());won=true;g.time=secs;g.started=0;clearInterval(timer);store();done(81-Math.min(40,g.slips+g.hints*2),81);
-    const name=daily?'daily':level,old=window.NG.saved['best-'+name],clean=!g.hints;if(clean&&(!old||secs<old))keep({['best-'+name]:secs});
+    if(daily)logDay(clock(secs));const name=daily?'daily':level,old=window.NG.saved['best-'+name],clean=!g.hints;if(clean&&(!old||secs<old))keep({['best-'+name]:secs});
     const end=document.createElement('div');end.className='ng-end';end.innerHTML=`<h2 tabindex="-1">Solved in ${clock(secs)}</h2><p>${g.slips?g.slips+(g.slips===1?' slip':' slips'):'No slips'}, ${g.hints?g.hints+(g.hints===1?' hint':' hints'):'no hints'}.${clean&&old?` Your best is ${clock(Math.min(old,secs))}.`:''}</p><button class="r-button" id="sd-again">New puzzle</button><button class="r-button secondary" id="sd-share">Share</button><p id="ng-shared" role="status"></p>`;
     $('.sd-pad').replaceWith(end);$('.ng-tools').remove();say('');$('#sd-time').textContent=clock(secs);$('#sd-again').onclick=()=>start(level,false);
     $('#sd-share').onclick=()=>share(`I solved ${daily?'today’s':'a '+LEVELS[level][0].toLowerCase()} sudoku in ${clock(secs)}${g.slips?'':' with no slips'}. Can you beat it?`);$('h2',end).focus({preventScroll:true});
@@ -94,6 +94,7 @@
     else if(e.key.startsWith('Arrow')&&root.contains(document.activeElement)){const d={ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1}[e.key];at=((at<0?0:at+d)+81)%81;paint();$$('[data-i]')[at].focus();e.preventDefault();}
   });
   document.addEventListener('visibilitychange',()=>{if(!g||won)return;if(document.hidden){g.time=now();g.started=0;store();}else if(g.past.length)g.started=Date.now();});
-  const old=window.NG.saved.game;
-  if(old&&old.puzzle?.length===81&&(!old.day||old.day===today())){g={...old,past:[],started:0};level=g.level;daily=!!g.day;begin();draw();if(g.now.some((v,i)=>v!==g.puzzle[i]))say('Welcome back. Your puzzle is where you left it.');}else start('easy',false);
+  const old=window.NG.saved.game,wanted=new URLSearchParams(location.search).get('play')==='daily';
+  if(wanted&&old?.day!==today())start('medium',true);
+  else if(old&&old.puzzle?.length===81&&(!old.day||old.day===today())){g={...old,past:[],started:0};level=g.level;daily=!!g.day;begin();draw();if(g.now.some((v,i)=>v!==g.puzzle[i]))say('Welcome back. Your puzzle is where you left it.');}else start('easy',false);
 })();

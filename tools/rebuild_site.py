@@ -12,7 +12,7 @@ import json, re, shutil, time
 from homepage import build_home
 from extra_games import build_extra
 from arcade_five import build_arcade_five
-from new_games import build_new_games
+from new_games import build_new_games, build_daily_games
 from duel_hub import build_duel_hub
 from night import game_card, finish, scrub, host_options, DATE_PAGES
 from rapid_page import build_rapid
@@ -80,7 +80,7 @@ def brand():
 
 def header(current=''):
     primary=[('categories.html','All games'),('arcade.html','Arcade'),('categories.html?filter=trivia','Trivia'),('duel-games.html','Duels'),('#collections' if current=='index.html' else '/#collections','Hubs')]
-    extra=[('daily.html','Daily Ten'),('group-hub.html','Play together'),('identity-lab.html','Personality quizzes'),('categories.html?filter=saved','Favorites'),('game-guides.html','Guides'),('question-lists.html','Question lists'),('directory.html','Full directory')]
+    extra=[('daily-games.html','Daily games'),('daily.html','Daily Ten'),('group-hub.html','Play together'),('identity-lab.html','Personality quizzes'),('categories.html?filter=saved','Favorites'),('game-guides.html','Guides'),('question-lists.html','Question lists'),('directory.html','Full directory')]
     def links(items):
         return ''.join(f'<a href="{url if url.startswith(("#","/")) else "/"+url}"'+(' aria-current="page"' if current==url else '')+f'>{label}</a>' for url,label in items)
     return f'''<a class="qr-skip" href="#main-content">Skip to content</a>
@@ -522,6 +522,7 @@ def main():
     build_arcade_five(CATALOG, page, card)
     build_extra(CATALOG, page, card)
     build_new_games(CATALOG, page, card)
+    build_daily_games(page)
     build_duel_hub(page,card,CATALOG)
     build_hubs();build_profiles();build_reflections();build_social();build_editorial();build_collections()
     build_rapid(page,head,related_for)

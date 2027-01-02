@@ -15,7 +15,7 @@ MATCHES = (
 )
 
 TOPICS = (('geography','Geography'),('food','Food'),('space','Space'),('science','Science'),
-          ('history','History'),('worldcup','World Cup'))
+          ('history','History'),('worldcup','Football'))
 
 def match_card(slug, title, style, text):
     if slug == 'trivia-auction':
@@ -32,7 +32,10 @@ def build_duel_hub(page, card, catalog):
     topics = {g.get('id') for g in catalog}
     if not all(key in topics for key,_ in TOPICS):
         raise ValueError('A topic on the two-player games page is unavailable')
-    links = ''.join(f'<a href="/duel.html?category={key}">{label}</a>' for key,label in TOPICS)
+    # topics that have their own page, with the duel at the top and a list of questions below
+    own = {'geography':'geography-trivia-questions','food':'food-trivia-questions','space':'space-trivia-questions','science':'science-trivia-questions','history':'history-trivia-questions','worldcup':'football-trivia-questions'}
+    links = ''.join(f'<a href="/{own[key]}.html">{label}</a>' if key in own else f'<a href="/duel.html?category={key}">{label}</a>' for key,label in TOPICS)
+    links += '<a href="/movie-trivia-questions.html">Films</a><a href="/music-trivia-questions.html">Music</a><a href="/general-knowledge-quiz-1v1.html">General knowledge</a>'
     games = ''.join(match_card(*match) for match in MATCHES)
     body = f"""<div class="match-hub">
       <section class="match-hero" aria-labelledby="match-title">
