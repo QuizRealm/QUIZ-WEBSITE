@@ -39,4 +39,7 @@ def build_arcade_five(catalog, page, card):
         <a href="#play-five">Back to {title} ↑</a></article></div>
         <section class="r-section"><div class="r-section-heading"><h2>Try another game</h2>
         <a href="/arcade.html">All arcade games →</a></div><div class="r-grid">{others}</div></section>'''
-        page(g['url'],g['title']+' – '+g['subtitle']+' | TheQuizRealm',g['description']+' Play free and explore worked examples and strategy tips.',body,scripts=['assets/arcade-five.js'])
+        scripts = ['assets/arcade-five.js']
+        if slug in ('the-witness-board','glassworks'):
+            scripts = ['assets/duo-levels.js','assets/arcade-duo.js']
+        page(g['url'],g['title']+' – '+g['subtitle']+' | TheQuizRealm',g['description']+' Play free and explore worked examples and strategy tips.',body,scripts=scripts)

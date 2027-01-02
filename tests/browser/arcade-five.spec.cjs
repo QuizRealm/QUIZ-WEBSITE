@@ -22,7 +22,16 @@ for(const {slug,title} of require('../../site/arcade-five.json')){
       const has=id=>root.querySelector('[data-action="'+id+'"]:enabled');
       if(has('again'))return;
       if(has('next')){press('next');continue;}
-      if(slug==='honeyfall'){
+      if(slug==='glassworks'||slug==='the-witness-board'){
+        const puzzle=window.ArcadeLevels[slug][0];
+        if(puzzle.steps){
+          for(const [a,b] of puzzle.steps){press('tube'+a);press('tube'+b);}
+        }else{
+          puzzle.answer.forEach((v,i)=>press('cell'+i+'-'+v));
+          press('submit');
+        }
+        return;
+      }else if(slug==='honeyfall'){
         const fruit=root.querySelector('.hf-tile:not(:disabled)');
         press(fruit.dataset.action);
         press(fruit.dataset.action);
