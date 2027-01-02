@@ -18,11 +18,41 @@ for(const {slug,title} of require('../../site/arcade-five.json')){
       if(!b||b.disabled)throw Error('Missing '+id+' '+root.innerText);
       b.click();
     };
+    if(slug==='rush-hour-escape'||slug==='deep-orbit'){
+      const board=window.ArcadeLevels[slug][0];
+      if(board.cars){
+        for(const [i,to] of window.FlightRules.solve(board,board.cars.map(car=>car[0]))){
+          press('car'+i);press('move'+to);
+        }
+      }else{
+        for(const field of ['angle','power']){
+          const input=root.querySelector('#db-'+field);
+          input.value=board[field];
+          input.dispatchEvent(new Event('input'));
+        }
+        press('launch');
+      }
+      return;
+    }
     for(let i=0;i<200;i++){
       const has=id=>root.querySelector('[data-action="'+id+'"]:enabled');
       if(has('again'))return;
       if(has('next')){press('next');continue;}
-      if(slug==='magnet-factory'||slug==='traffic-conductor'){
+      if(slug==='rush-hour-escape'||slug==='deep-orbit'){
+        const board=window.ArcadeLevels[slug][0];
+        if(board.cars){
+          for(const [i,to] of window.FlightRules.solve(board,board.cars.map(c=>c[0]))){
+            press('car'+i);press('move'+to);
+          }
+        }else{
+          for(const key of ['angle','power']){
+            const slider=root.querySelector('#db-'+key);
+            slider.value=board[key];slider.dispatchEvent(new Event('input'));
+          }
+          press('launch');
+        }
+        return;
+      }else if(slug==='magnet-factory'||slug==='traffic-conductor'){
         const board=window.ArcadeLevels[slug][0];
         if(board.plan){
           for(const direction of board.plan){press('axis'+direction);press('tick');}

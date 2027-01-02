@@ -46,4 +46,7 @@ def build_arcade_five(catalog, page, card):
             scripts = ['assets/route-levels.js','assets/arcade-routes.js']
         if slug in ('magnet-factory','traffic-conductor'):
             scripts = ['assets/shift-levels.js','assets/shift-rules.js','assets/arcade-shifts.js']
+        if slug in ('rush-hour-escape','deep-orbit'):
+            data = 'rush-levels' if slug=='rush-hour-escape' else 'orbit-levels'
+            scripts = ['assets/'+data+'.js','assets/flight-rules.js','assets/arcade-flight.js']
         page(g['url'],g['title']+' – '+g['subtitle']+' | TheQuizRealm',g['description']+' Play free and explore worked examples and strategy tips.',body,scripts=scripts)
