@@ -87,10 +87,12 @@ DAILY = [('ten', 'quiz.html?category=mixed&amp;mode=daily', 'assets/thumbs/brain
 
 def build_daily_games(page):
     from play_pages import render
+    from daily_subjects import cards as subject_cards
     text = (ROOT / 'site/game-pages/daily-games.txt').read_text(encoding='utf-8')
     cards = ''.join(f'<a href="/{url}" data-g="{key}"><img src="/{image}" alt="" width="96" height="64"><span><h2>{name}</h2><p>{about}</p><em>Not played yet</em></span><b>Play</b></a>' for key, url, image, name, about in DAILY)
     body = ('<header class="r-page-head"><span class="r-eyebrow">New every day</span><h1>Daily games</h1><p>Five puzzles, the same for everyone, new at midnight UTC.</p></header>'
             f'<div id="daily-app"><p class="dg-date">Today</p><div class="dg-sum"></div><div class="dg-list">{cards}</div><button type="button" class="r-button secondary" id="dg-share" hidden>Share today’s result</button><p id="dg-said" role="status"></p></div>'
+            f'<section class="r-section"><h2>Ten questions on your subject</h2><p>Each of these has ten new questions every day.</p>{subject_cards()}</section>'
             f'<section class="r-prose r-section">{render([l.strip() for l in text.splitlines() if l.strip()])}</section>')
     page('daily-games.html', 'Daily Games: 5 Free Puzzles, New Every Day | TheQuizRealm', 'Five free daily games in one place: ten trivia questions, a top 10 list, a mystery country, a sudoku and a word search. New every day, with a streak.', body, scripts=['assets/daily-games.js'])
 

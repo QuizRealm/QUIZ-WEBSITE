@@ -16,7 +16,7 @@ test('Word Ladder accepts a complete valid path and records its result',async({p
  await expect(page.locator('#result-modal')).toBeVisible();await expect(page.locator('#resMoves')).toHaveText(String(words.length));const saved=await page.evaluate(()=>GameEngine.getUserSnapshot());expect(saved.stats.games).toBe(1);expect(errors).toEqual([]);
 });
 test('Sketch and Guess completes ten shared-screen turns and keeps its earned progress',async({page})=>{
- await page.clock.install();const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',dialog=>dialog.accept());await page.goto('/minigames.html');await page.getByRole('button',{name:'START SESSION',exact:false}).click();
+ await page.clock.install();const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',dialog=>dialog.accept());await page.goto('/minigames.html');await page.getByRole('button',{name:/start the game/i}).click();
  for(let turn=0;turn<10;turn++){await page.locator('[onclick="showSecretWord()"]').click();await expect(page.locator('#secretWordText')).not.toHaveText('WORD');await page.locator('[onclick="startRoundTimer()"]').click();await page.locator('[onclick="endTurn(true)"]').click();if(turn<9){await expect(page.locator('#handoverModal')).toBeVisible();await page.clock.runFor(5100);}}
  await expect(page.locator('#setupPanel')).toBeVisible();const saved=await page.evaluate(()=>GameEngine.getUserSnapshot());expect(saved.stats.games).toBe(1);expect(saved.history[0].game).toBe('Sketch and Guess');expect(saved.xp).toBe(200);expect(errors).toEqual([]);
 });

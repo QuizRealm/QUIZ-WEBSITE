@@ -119,6 +119,7 @@
   document.getElementById('reset-progress')?.addEventListener('click',()=>{document.getElementById('reset-confirm').hidden=false;});
   document.getElementById('reset-cancel')?.addEventListener('click',()=>{document.getElementById('reset-confirm').hidden=true;});
   document.getElementById('reset-yes')?.addEventListener('click',()=>{engine.reset();document.getElementById('reset-confirm').hidden=true;document.getElementById('profile-message').textContent='This browser’s progress has been reset.';});
+  const dailyLinks=document.querySelectorAll('[data-daily]');if(dailyLinks.length){let done={};try{done=JSON.parse(localStorage.getItem('tqr:daily-done')||'{}')||{};}catch{}const today=new Date().toISOString().slice(0,10);dailyLinks.forEach(a=>{if(done[a.dataset.daily]===today){a.classList.add('is-done');a.setAttribute('aria-label',(a.querySelector('strong')||a).textContent+', played today');}});}
   const date=document.getElementById('daily-date');if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',timeZone:'UTC'});
   const timer=document.getElementById('daily-countdown');if(timer){const tick=()=>{const now=new Date();const next=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1);const seconds=Math.floor((next-now)/1000);timer.textContent=`${String(Math.floor(seconds/3600)).padStart(2,'0')}:${String(Math.floor(seconds%3600/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;};tick();setInterval(tick,1000);}
 })();

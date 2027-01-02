@@ -68,6 +68,8 @@ def build_home(catalog, card, page):
           <div class="game-row">{cards}</div></section>'''
 
     body+=shelf('popular','Popular games','/categories.html?show=all','See more games',popular)
+    from daily_subjects import cards as daily_cards
+    body+='<section class="showroom" aria-labelledby="daily-title"><div class="row-title"><h2 id="daily-title">Today’s quiz by subject</h2><a href="/daily.html">All daily quizzes</a></div>'+daily_cards()+'</section>'
     for section in content['sections']:
         games=[by_url[url] for url in section['games']]
         slug=section['id']

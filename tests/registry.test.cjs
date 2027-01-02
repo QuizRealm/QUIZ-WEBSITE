@@ -44,3 +44,15 @@ test('identical prompts across all topics agree on the answer',()=>{
   }
  }
 });
+test('every subject has a full daily quiz on every day and its questions stay away for a while',()=>{
+  for(const key of Object.keys(lib.themes)){
+    assert.ok(lib.resolve(lib.themes[key].duel),key+' duel topic');
+    const seen=new Map();
+    for(let day=20820;day<21000;day++){
+      const set=lib.themed(key,day);
+      assert.equal(set.length,10,key+' '+day);assert.equal(round(set).length,10,key+' valid '+day);
+      for(const q of set){if(seen.has(q.question))assert.ok(day-seen.get(q.question)>=10,`${key}: "${q.question}" comes back after ${day-seen.get(q.question)} days`);seen.set(q.question,day);}
+    }
+  }
+  assert.deepEqual(lib.themed('nothing',1),[]);
+});

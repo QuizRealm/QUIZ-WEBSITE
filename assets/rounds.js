@@ -2,6 +2,16 @@
 (function(root){
   'use strict';
   const tiers=['easy','medium','hard'];
+  const themes={
+    superhero:{label:'Superhero',duel:'marvel',from:['marvel','dc','batman','superman']},
+    movies:{label:'Movie',duel:'movies',from:['movies','lotr','starwars','hp','avatar2025','fastandfurious','marvel']},
+    tv:{label:'TV',duel:'friends',from:['friends','tbbt','theoffice','breakingbad','got','himym','parksandrec','strangerthings','peakyblinders','succession']},
+    geography:{label:'Geography',duel:'geography',from:['geography','worldCapitals']},
+    history:{label:'History',duel:'history',from:['history','vikings']},
+    science:{label:'Science',duel:'science',from:['science','biology','chemistry','physics','space']},
+    sport:{label:'Sports',duel:'sport',from:['sport','worldcup','formula1']},
+    tech:{label:'Tech',duel:'computers',from:['computers','internet','programming']}
+  };
   const normalize=s=>String(s).normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
   function shuffle(list,random) {
     const a=list.slice();
@@ -44,6 +54,23 @@
       const bank=id==='mixed'?Object.keys(config).filter(k=>config[k].mixed).flatMap(k=>banks[k][difficulty]):banks[id];
       return round(bank,{difficulty,random,count:config[id]?.lengths?.[difficulty]||10});
     }
+    // A daily quiz for a subject: four easy, four medium and two hard questions. Each level is
+    // shuffled once, in an order that never changes, and dealt out day by day. So a question comes back
+    // only after the whole level has been used.
+    function themed(key,day){
+      const theme=themes[key];if(!theme)return [];
+      const out=[],taken=new Set();
+      for(const [level,count] of [['easy',4],['medium',4],['hard',2]]){
+        const all=new Map();
+        for(const q of theme.from.flatMap(id=>banks[id]?.[level]||[]))if(!taken.has(normalize(q.question))){taken.add(normalize(q.question));all.set(normalize(q.question),q);}
+        const days=Math.max(1,Math.floor(all.size/count));
+        let s=2166136261;for(const c of key+level)s=Math.imul(s^c.charCodeAt(0),16777619)>>>0;
+        const deck=shuffle([...all.values()],()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;});
+        const at=(day%days)*count;
+        out.push(...deck.slice(at,at+count));
+      }
+      return out;
+    }
     const order=['General knowledge','Geography','History','Science','Wordplay','Technology','Sports','Movies','TV'];
     const rank=t=>{const i=order.indexOf(t.section);return i<0?order.length:i;};
     function fill(select,requested){
@@ -58,7 +85,7 @@
       }
       select.value=resolve(requested)||'mixed';
     }
-    return {get,resolve,fill};
+    return {get,resolve,fill,themed,themes};
   }
   if(typeof module!=='undefined'&&module.exports)module.exports={round,registry};
   else root.RealmRounds={round,...registry(CATEGORY_CONFIG,QUESTION_BANKS)};
