@@ -75,3 +75,10 @@ test('on a small phone the game is in view after Start',async({page})=>{
   await page.locator('main button:visible').filter({hasText:/^\W*(start|begin|play|enter|launch)/i}).first().click();await page.waitForTimeout(1200);await expect(page.locator(part+':visible').first()).toBeInViewport();
  }
 });
+
+test('the result of a plot quiz is on the screen after the last answer',async({page})=>{
+ await quiet(page);await page.setViewportSize({width:375,height:720});await page.goto('/bollywood-frame-guesser.html');await page.getByRole('button',{name:/essential only/i}).click({timeout:1500}).catch(()=>{});
+ await page.locator('button[onclick^="start"]').click();
+ for(let i=0;i<8;i++){await expect(page.locator('#question-counter')).toContainText('0'+(i+1)+' /');await page.locator('#options-grid button').nth(i%4).click();}
+ await expect(page.locator('#rank-title')).toBeVisible();await expect(page.locator('#rank-title')).toBeInViewport();
+});
