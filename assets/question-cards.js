@@ -1,7 +1,7 @@
 /* One question at a time, taken from the list on the page. Works for quizzes (with answers) and party prompts. */
 (function(){
   'use strict';
-  const root=document.getElementById('cards-app');if(!root||!root.dataset.kind)return;
+  const root=document.getElementById('cards-app');if(!root||!root.dataset.kind)return;root.dataset.share='own';
   const quiz=root.dataset.kind==='qa',esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),name=document.querySelector('h1').textContent;
   const rounds=[...document.querySelectorAll('.qp-round')].map(s=>({name:s.querySelector('h2').textContent,items:[...s.querySelectorAll('.qp-list>li')].map(li=>quiz?{q:li.querySelector('summary').textContent,a:li.querySelector('details p').textContent}:{q:li.textContent})}));
   const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};

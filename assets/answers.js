@@ -1,7 +1,7 @@
 /* Guess the Top Answers: solo, two sides on one screen, or online (answers-online.js). */
 (function(){
   'use strict';
-  const root=document.getElementById('answers-app'),BOARDS=window.ANSWER_BOARDS;if(!root||!BOARDS)return;
+  const root=document.getElementById('answers-app'),BOARDS=window.ANSWER_BOARDS;if(!root||!BOARDS)return;root.dataset.share='own';
   const {esc,find,same,share,shuffle,lives,plain}=window.ListGames;
   const PAGE='https://thequizrealm.com/guess-the-top-answers.html',NAME='Guess the Top Answers',STRIKES=3;
   const names=b=>b.answers.map(([a,,also])=>[a,...also]);

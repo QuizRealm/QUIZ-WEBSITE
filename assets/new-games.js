@@ -1,7 +1,7 @@
 /* Small shared kit for the newer arcade games: settings, saved bests, share and result panels. */
 (function(){
   'use strict';
-  const root=document.getElementById('play-new');if(!root)return;
+  const root=document.getElementById('play-new');if(!root)return;root.dataset.share='own';
   const slug=root.dataset.newGame,KEY='qr_game_'+slug;
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{};}catch{}

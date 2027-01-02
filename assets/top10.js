@@ -1,7 +1,7 @@
 /* Name the Top 10: one list a day, ten places, five lives. */
 (function(){
   'use strict';
-  const root=document.getElementById('top10-app'),LISTS=window.TOP10_LISTS;if(!root||!LISTS)return;
+  const root=document.getElementById('top10-app'),LISTS=window.TOP10_LISTS;if(!root||!LISTS)return;root.dataset.share='own';
   const {esc,find,same,share,lives,plain}=window.ListGames;
   const LIVES=5,HINTS=2,DAY=864e5,KEY='qr_top10',FIRST=Date.UTC(2027,0,2)/DAY;
   const today=()=>Math.floor(Date.now()/DAY),at=day=>LISTS[((day-FIRST)%LISTS.length+LISTS.length)%LISTS.length];
