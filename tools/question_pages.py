@@ -43,7 +43,7 @@ def load():
 
 # Strong pages that should point readers to the matching lists.
 LINKS = {
-    '100-bollywood-trivia-questions.html': ('More Bollywood quizzes', ['funny-bollywood-quiz-with-answers', 'bollywood-emoji-quiz', '90s-bollywood-quiz', 'bollywood-songs-quiz']),
+    '100-bollywood-trivia-questions.html': ('More Bollywood quizzes', ['guess-the-bollywood-actor', 'bollywood-songs-emoji-quiz', 'funny-bollywood-quiz-with-answers', 'bollywood-emoji-quiz', '90s-bollywood-quiz', 'bollywood-songs-quiz']),
     'duel.html': ('Duels by subject, with questions to read out', ['general-knowledge-quiz-1v1', 'football-trivia-questions', 'movie-trivia-questions', 'music-trivia-questions', 'geography-trivia-questions', 'history-trivia-questions', 'science-trivia-questions', 'space-trivia-questions', 'food-trivia-questions']),
     'best-2-player-trivia-games.html': ('Questions to read out', ['general-knowledge-quiz-1v1', 'quiz-questions-for-two-people', 'which-came-first-questions-and-answers', 'funny-bollywood-quiz-with-answers']),
     'which-came-first.html': ('Read it out at a party', ['which-came-first-questions-and-answers', 'quiz-questions-for-two-people']),
@@ -74,6 +74,8 @@ LINKS = {
     'pillow-talk-test.html': ('More questions for two', ['newlywed-game-questions', 'questions-to-ask-your-partner']),
     'article-hybrid-team-trivia.html': ('For your team', ['ice-breaker-questions-for-work', 'quiz-team-names']),
     'article-gamify-meetings.html': ('For your team', ['ice-breaker-questions-for-work', 'quiz-team-names']),
+    'bollywood-frame-guesser.html': ('More Bollywood quizzes', ['guess-the-bollywood-actor', 'funny-bollywood-quiz-with-answers', 'bollywood-emoji-quiz', 'bollywood-songs-emoji-quiz']),
+    'best-pakistani-dramas-to-binge.html': ('Pakistan quizzes', ['pakistan-quiz-questions-and-answers', 'ramadan-quiz-questions-and-answers']),
     'dc.html': ('Superhero questions', ['dc-trivia-questions', 'marvel-trivia-questions']),
     'quiz-batman-trivia.html': ('Superhero questions', ['dc-trivia-questions', 'marvel-trivia-questions']),
     'quiz-superman-legacy.html': ('Superhero questions', ['dc-trivia-questions', 'marvel-trivia-questions']),
@@ -89,9 +91,9 @@ LINKS = {
 # The hub and the "more lists" links are sorted by these groups. A page that is not named here lands in the last one.
 GROUPS = [
     ('Coming up', ['republic-day-quiz-questions-and-answers', 'ramadan-quiz-questions-and-answers', 'valentines-day-trivia-questions']),
-    ('General knowledge', ['general-knowledge-quiz-questions-and-answers', 'general-knowledge-quiz-1v1', 'quiz-questions-for-two-people', 'true-or-false-questions', 'which-came-first-questions-and-answers', 'funny-trivia-questions', 'hard-riddles-with-answers', 'trivia-questions-for-kids', 'trivia-questions-for-seniors']),
+    ('General knowledge', ['general-knowledge-quiz-questions-and-answers', 'general-knowledge-quiz-1v1', 'quiz-questions-for-two-people', 'true-or-false-questions', 'which-came-first-questions-and-answers', 'funny-trivia-questions', 'hard-riddles-with-answers', 'trivia-questions-for-kids', 'trivia-questions-for-teens', 'trivia-questions-for-seniors']),
     ('Friends, parties and couples', ['quiz-team-names', 'would-you-rather-questions', 'this-or-that-questions', 'most-likely-to-questions', 'never-have-i-ever-questions', 'two-truths-and-a-lie-ideas', 'charades-ideas', 'drawing-game-words', 'ice-breaker-questions-for-work', 'newlywed-game-questions', 'truth-or-dare-questions-for-couples', 'questions-to-ask-your-partner']),
-    ('Bollywood and cricket', ['funny-bollywood-quiz-with-answers', 'bollywood-emoji-quiz', 'bollywood-songs-quiz', '90s-bollywood-quiz', 'cricket-quiz-questions-and-answers']),
+    ('Bollywood, India and Pakistan', ['funny-bollywood-quiz-with-answers', 'bollywood-emoji-quiz', 'guess-the-bollywood-actor', 'bollywood-songs-emoji-quiz', 'bollywood-songs-quiz', '90s-bollywood-quiz', 'cricket-quiz-questions-and-answers', 'india-quiz-questions-and-answers', 'pakistan-quiz-questions-and-answers', 'gk-questions-for-class-1-to-8']),
     ('Subjects and sport', ['geography-trivia-questions', 'history-trivia-questions', 'science-trivia-questions', 'space-trivia-questions', 'food-trivia-questions', 'music-trivia-questions', 'movie-trivia-questions', 'football-trivia-questions', 'world-cup-trivia-questions', 'formula-1-trivia-questions']),
     ('Television and film', []),
 ]
