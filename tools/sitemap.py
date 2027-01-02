@@ -68,7 +68,7 @@ def inventory(root=ROOT):
 def page_digest(text):
     """Hash the page's own words, ignoring shared header, footer and suggestion links."""
     text = re.sub(r'(?is)<(script|style|svg|quiz-header|quiz-home-header|quiz-footer)\b.*?</\1>', ' ', text)
-    text = re.sub(r'(?is)<nav class="r-related".*?</nav>', ' ', text)
+    text = re.sub(r'(?is)<nav class="r-related".*?</nav>|<p class="qr-dates">.*?</p>', ' ', text)
     title = re.search(r'(?is)<title>.*?</title>', text)
     body = re.search(r'(?is)<body\b.*', text)
     words = re.sub(r'<[^>]+>', ' ', (title[0] if title else '') + (body[0] if body else ''))

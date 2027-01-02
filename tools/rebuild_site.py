@@ -540,7 +540,9 @@ def main():
     build_question_pages(page)
     removed=normalize_archive();build_game_guides();build_aliases();build_directory()
     from light_images import use_light_images
-    use_light_images();count=sitemap()
-    print(json.dumps({'generated_pages':len(GENERATED),'redirect_aliases':len(ALIASES),'removed_repeated_blocks':removed,'sitemap_urls':count}))
+    use_light_images()
+    from article_data import build as build_article_data
+    dated=build_article_data();count=sitemap()
+    print(json.dumps({'generated_pages':len(GENERATED),'redirect_aliases':len(ALIASES),'removed_repeated_blocks':removed,'dated_articles':dated,'sitemap_urls':count}))
 
 if __name__=='__main__':main()
