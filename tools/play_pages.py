@@ -120,7 +120,7 @@ def load():
 def inline(text):
     text = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', html.escape(text, quote=False))
     text = re.sub(r'\[([^\]]+)\]\((https://[^)\s]+)\)', r'<a href="\2" rel="noopener">\1</a>', text)
-    return re.sub(r'\[([^\]]+)\]\(([a-z0-9-]+\.html(?:\?[a-z0-9=&-]+)?)\)', r'<a href="/\2">\1</a>', text)
+    return re.sub(r'\[([^\]]+)\]\(([A-Za-z0-9-]+\.html(?:\?[A-Za-z0-9=&-]+)?)\)', r'<a href="/\2">\1</a>', text)
 
 def render(lines):
     out, faq, list_tag = [], [], None
