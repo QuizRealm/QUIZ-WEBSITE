@@ -48,6 +48,11 @@ LINKS = {
     'would-you-rather-questions-couples.html': ('More questions for two', ['this-or-that-questions', 'truth-or-dare-questions-for-couples', 'questions-to-ask-your-partner']),
     'flirty-questions-spicy-couples-games.html': ('More questions for two', ['truth-or-dare-questions-for-couples', 'questions-to-ask-your-partner', 'this-or-that-questions']),
     'couples-trivia-games-online.html': ('More questions for two', ['quiz-questions-for-two-people', 'truth-or-dare-questions-for-couples', 'questions-to-ask-your-partner']),
+    'marvel.html': ('Marvel questions', ['marvel-trivia-questions', 'true-or-false-questions']),
+    'article-stranger-things-prep.html': ('More TV and film questions', ['friends-tv-show-trivia-questions', 'star-wars-trivia-questions', 'harry-potter-trivia-questions']),
+    'tv-trivia-night.html': ('Questions for a TV night', ['friends-tv-show-trivia-questions', 'star-wars-trivia-questions', 'marvel-trivia-questions', 'harry-potter-trivia-questions']),
+    'best-british-pub-trivia-games.html': ('Ready-made rounds', ['general-knowledge-quiz-questions-and-answers', 'true-or-false-questions', 'which-came-first-questions-and-answers']),
+    'host-a-better-quiz-night.html': ('Ready-made rounds', ['general-knowledge-quiz-questions-and-answers', 'true-or-false-questions', 'which-came-first-questions-and-answers', 'trivia-questions-for-kids']),
     'family-game-night-trivia-games.html': ('Lists to read out', ['most-likely-to-questions', 'never-have-i-ever-questions', 'this-or-that-questions', 'which-came-first-questions-and-answers']),
 }
 
