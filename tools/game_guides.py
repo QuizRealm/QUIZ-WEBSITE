@@ -30,6 +30,13 @@ def build_game_guides():
         new = re.sub(r'(<meta (?:property|name)="(?:og|twitter):image" content=")[^"]*', lambda m: m[1] + f'https://thequizrealm.com/assets/share-{name}.jpg', page)
         new = re.sub(r'<meta property="og:image:(?:width|height|type)"[^>]*>', '', new)
         if new != page: path.write_text(new, encoding='utf-8', newline='\n')
+    # articles of older pages, kept as plain text: site/plain-texts/<page>.txt fills the place between the two marks
+    for source in sorted((ROOT / 'site/plain-texts').glob('*.txt')):
+        path = ROOT / (source.stem + '.html'); page = path.read_text(encoding='utf-8')
+        assert page.count('<!--plain-->') == 1, path.name
+        text = render([l.strip() for l in source.read_text(encoding='utf-8').splitlines() if l.strip()])
+        new = re.sub(r'<!--plain-->.*?<!--/plain-->', lambda m: f'<!--plain--><section class="r-prose r-section qr-guide qr-plain">{text}</section><!--/plain-->', page, flags=re.S)
+        if new != page: path.write_text(new, encoding='utf-8', newline='\n')
     for source in sorted((ROOT / 'site/game-guides').glob('*.txt')):
         path = ROOT / (source.stem + '.html'); page = path.read_text(encoding='utf-8')
         lines = [l.strip() for l in source.read_text(encoding='utf-8').splitlines() if l.strip()]

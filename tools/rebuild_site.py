@@ -269,10 +269,12 @@ def build_social():
     page('play.html','Join a Trivia Room | TheQuizRealm','Enter a room code and nickname to join a hosted TheQuizRealm game.',head('You bring the curiosity','Take your seat.','Join a host’s room, answer on your phone, and see how the round unfolds.')+'<div class="r-game-shell" id="room-app" data-role="player"></div>',scripts=['assets/rooms.js'],noindex=True)
 
 def build_reflections():
+    from play_pages import render as render_guide
     write('assets/reflections.json',json.dumps(REFLECTIONS,ensure_ascii=False,separators=(',',':')))
     for slug,c in REFLECTIONS.items():
         body=head('Everyday reflections',escape(c['title']),escape(c['intro']))+f'<div id="reflection-app" class="r-game-shell" data-quiz="{slug}"><p>Loading the questions…</p></div>'
-        body+='<section class="r-prose r-section"><h2>What this quiz explores</h2><p>The eight prompts use ordinary situations rather than a clinical checklist. There are no right answers, and you can skip a question or go back to change a choice. Try answering for how you feel today instead of choosing what you think a person ought to do.</p><h3>The eight situations</h3><ul>'+''.join('<li>'+escape(q[0])+'</li>' for q in c['questions'])+'</ul><h2>Two styles, room for both</h2><p>The possible styles are <strong>'+escape(c['axis'][0])+'</strong> and <strong>'+escape(c['axis'][1])+'</strong>. A balanced result is possible too. '+escape(c['result'][0])+' '+escape(c['result'][1])+'</p><h2>Use the answers as a conversation starter</h2><p>After the result, choose one prompt you found difficult and explain why. The discussion is often more useful than the label. Preferences can change with the people involved, the day, or the choices available to you. A short browser quiz cannot describe a whole person.</p><p>These questions are recreational, are not a validated assessment, and do not provide health or relationship advice. If you would rather play a scored game, try the <a href="/daily.html">Daily Ten</a>. For another reflective activity, visit the <a href="/identity-lab.html">reflection collection</a>.</p></section>'
+        guide=render_guide([l.strip() for l in (ROOT/f'site/reflection-guides/{slug}.txt').read_text(encoding='utf-8').splitlines() if l.strip()])
+        body+=f'<section class="r-prose r-section">{guide}<p class="r-footnote">A game for fun, with no right answers. It is not a professional assessment.</p></section>'
         page(slug+'.html',c['title']+' — A Recreational Reflection | TheQuizRealm',c['intro'],body,scripts=['assets/reflection.js'])
 
 GUIDES={
