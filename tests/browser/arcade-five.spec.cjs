@@ -22,7 +22,14 @@ for(const {slug,title} of require('../../site/arcade-five.json')){
       const has=id=>root.querySelector('[data-action="'+id+'"]:enabled');
       if(has('again'))return;
       if(has('next')){press('next');continue;}
-      if(slug==='glassworks'||slug==='the-witness-board'){
+      if(slug==='tiny-metro'||slug==='arrow-exodus'){
+        const board=window.ArcadeLevels[slug][0];
+        if(board.plan){
+          board.plan.forEach(i=>press('link'+i));
+          press('open');
+        }else board.paths.forEach((_,i)=>press('arrow'+(board.paths.length-1-i)));
+        return;
+      }else if(slug==='glassworks'||slug==='the-witness-board'){
         const puzzle=window.ArcadeLevels[slug][0];
         if(puzzle.steps){
           for(const [a,b] of puzzle.steps){press('tube'+a);press('tube'+b);}

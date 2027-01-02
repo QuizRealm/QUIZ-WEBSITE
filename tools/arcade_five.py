@@ -42,4 +42,6 @@ def build_arcade_five(catalog, page, card):
         scripts = ['assets/arcade-five.js']
         if slug in ('the-witness-board','glassworks'):
             scripts = ['assets/duo-levels.js','assets/arcade-duo.js']
+        if slug in ('tiny-metro','arrow-exodus'):
+            scripts = ['assets/route-levels.js','assets/arcade-routes.js']
         page(g['url'],g['title']+' – '+g['subtitle']+' | TheQuizRealm',g['description']+' Play free and explore worked examples and strategy tips.',body,scripts=scripts)

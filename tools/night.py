@@ -108,6 +108,9 @@ def finish(name, text, catalog, collections, aliases=False):
         extras+='<link rel="stylesheet" href="/assets/arcade-five.css">'
         if 'assets/arcade-duo.js' in text:
             extras+='<link rel="stylesheet" href="/assets/arcade-duo.css">'
+        if 'assets/arcade-routes.js' in text:
+            extras+='<link rel="stylesheet" href="/assets/arcade-duo.css">'
+            extras+='<link rel="stylesheet" href="/assets/arcade-routes.css">'
     if not aliases:
         title=re.search(r'<title>(.*?)</title>',text,re.I|re.S)
         pic=(game or {}).get('image') or (related[0]['image'] if related else '')
