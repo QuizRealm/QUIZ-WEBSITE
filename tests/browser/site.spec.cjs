@@ -12,7 +12,7 @@ async function correctAnswer(page){
 }
 test('home is readable, responsive and links to real games',async({page},info)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');await essential(page);
-  await expect(page.getByRole('heading',{level:1})).toHaveText('World Geography');await expect(page.getByRole('link',{name:'Play the Daily Ten',exact:false}).first()).toBeVisible();
+  await expect(page.getByRole('heading',{level:1})).toHaveText('Free trivia games, quizzes and daily puzzles');await expect(page.getByRole('link',{name:'Play the Daily Ten',exact:false}).first()).toBeVisible();
   await expect(page.locator('.scene:visible .start')).toHaveAttribute('href','/quiz.html?category=geography');
   await expect(page.locator('.scene:visible .start')).toBeInViewport();
   await expect(page.getByRole('heading',{name:'Popular games'})).toBeVisible();

@@ -8,13 +8,13 @@ def build_home(catalog, card, page):
     root=Path(__file__).resolve().parents[1]
     content=json.loads((root/'site/home.json').read_text(encoding='utf-8'))
     by_url={game['url']:game for game in catalog}
-    body='''<section class="spotlight" aria-label="Featured games" aria-roledescription="carousel">
+    body='''<h1 class="home-title">Free trivia games, quizzes and daily puzzles</h1><section class="spotlight" aria-label="Featured games" aria-roledescription="carousel">
       <div class="feature" aria-live="polite">
         <div class="scene">
           <img alt="" src="/assets/geography-feature.webp" width="1536" height="1024" fetchpriority="high">
           <div class="feature-copy">
             <span class="feature-label"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg>Featured quiz</span>
-            <h1>World <span>Geography</span></h1>
+            <h2>World <span>Geography</span></h2>
             <p>Ten questions. How well do you know the world?</p>
             <div class="feature-actions"><a class="start" href="/quiz.html?category=geography">Play now</a><a href="/mode.html?category=geography">Game options</a></div>
           </div>
