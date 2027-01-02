@@ -28,7 +28,7 @@ test('home is readable, responsive and links to real games',async({page},info)=>
   await page.getByLabel('Next feature').click();
   await expect(page.locator('.scene:visible .start')).toHaveAttribute('href','/duel.html');
   await page.getByLabel('Previous feature').click();
-  await expect(page.locator('.qr-site-header .qr-brand')).toHaveText('TheQuizRealm');await expect(page.locator('.qr-site-header .qr-brand img')).toHaveAttribute('src','/android-chrome-192x192.png');
+  await expect(page.locator('.qr-site-header .qr-brand')).toHaveText('TheQuizRealm');await expect(page.locator('.qr-site-header .qr-brand img')).toHaveAttribute('src','/assets/logo-84.webp');
   await expect(page.locator('.home-popular .r-card')).toHaveCount(4);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
   const menu=page.getByRole('button',{name:'Menu',exact:true});
   await menu.click();
