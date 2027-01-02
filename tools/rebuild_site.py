@@ -179,7 +179,7 @@ def build_hubs():
         page(filename,('Reflection Quizzes' if filename=='identity-lab.html' else 'Free Arcade Games: Puzzles, Word and Brain Games Online' if filename=='arcade.html' else 'Free Browser Games & Trivia Library')+' | TheQuizRealm',intro,body)
     body=head('Ten questions a day','The Daily Ten','Ten new trivia questions every day, the same for everybody. No timer, no account, about three minutes.')
     body=body.replace('</p></header>','</p><p class="daily-pick"><a class="r-button" href="/quiz.html?category=mixed&amp;mode=daily">Play today’s ten</a><a class="r-button secondary" href="/name-the-top-10.html">Today’s top 10 list</a></p></header>',1)
-    body+=(ROOT/'site/daily-page.html').read_text(encoding='utf-8')
+    body+=(ROOT/'site/daily-page.txt').read_text(encoding='utf-8')
     from daily_subjects import cards as daily_cards
     body=body.replace('<!--subjects-->',daily_cards(),1)
     page('daily.html','The Daily Ten: 10 New Trivia Questions Every Day | TheQuizRealm','The Daily Ten: ten mixed trivia questions, the same for everyone, new at midnight UTC. Play without a timer, review your answers, and build a daily streak.',body,scripts=['assets/daily-bank.js','assets/daily-page.js'])
