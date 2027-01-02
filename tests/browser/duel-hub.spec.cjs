@@ -6,8 +6,8 @@ test('two-player hub offers direct play and passes a chosen topic to duel setup'
   const start=hub.getByRole('link',{name:'Play Trivia Duel'});
   await expect(start).toBeInViewport({ratio:1});
   await expect(start).toHaveAttribute('href','/duel.html');
-  await expect(hub.locator('.match-card a')).toHaveCount(4);
-  await expect(hub.locator('.match-topics a')).toHaveCount(6);
+  await expect(hub.locator('.match-card a')).toHaveCount(5);
+  await expect(hub.locator('.match-topics a')).toHaveCount(9);
   await expect(hub.getByRole('link',{name:'Date night games'})).toHaveCount(1);
   expect(await hub.locator('a').evaluateAll(links=>links.every(a=>a.getBoundingClientRect().height>=44))).toBe(true);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);

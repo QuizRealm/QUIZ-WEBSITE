@@ -41,7 +41,7 @@ test('library search, category filters and empty state work',async({page})=>{
   await page.goto('/categories.html');await essential(page);await page.getByRole('searchbox',{name:'Search games'}).fill('ladder');await expect(page.getByRole('heading',{name:'Word Ladder',exact:true})).toBeVisible();
   expect(await page.locator('.r-card:visible').evaluateAll(cards=>cards.every(c=>(c.dataset.title+' '+c.dataset.tags).toLowerCase().includes('ladder')))).toBeTruthy();
   await page.getByRole('searchbox').fill('not-a-real-game');await expect(page.getByRole('heading',{name:'No games found.'})).toBeVisible();await page.getByRole('searchbox').fill('');await page.getByRole('button',{name:'Word games',exact:true}).click();
-  const catalog=[...require('../../site/catalog.json'),...require('../../site/ten-games.json')];
+  const catalog=[...require('../../site/catalog.json'),...require('../../site/ten-games.json'),...require('../../site/new-games.json').map(g=>({...g,url:g.slug+'.html'}))];
   const collections=require('../../site/collections.json');
   const words=new Set(catalog.filter(g=>g.kind==='words').map(g=>g.url));
   for(const collection of Object.values(collections))for(const [,url,,kind] of collection.games)if(kind==='words')words.add(url);
