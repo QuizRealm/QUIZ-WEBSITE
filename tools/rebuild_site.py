@@ -177,13 +177,12 @@ def build_hubs():
             body=body.replace('</p><div class="r-grid" id="library-grid">','</p></div><div class="r-grid" id="library-grid" data-limit="8">',1)
             body=body.replace('<div class="r-grid" id="library-grid"', '<div class="lib-controls"><button type="button" class="r-button secondary" aria-controls="library-grid" aria-expanded="false" id="library-more" hidden>See more games</button></div><div class="r-grid" id="library-grid"',1)
         page(filename,('Reflection Quizzes' if filename=='identity-lab.html' else 'Free Arcade Games: Puzzles, Word and Brain Games Online' if filename=='arcade.html' else 'Free Browser Games & Trivia Library')+' | TheQuizRealm',intro,body)
-    body=head('A small daily ritual','The Daily Ten','Answer ten questions at your own pace. Everyone gets the same set until midnight UTC.')
-    body+='''<div class="r-split"><section class="r-daily-card"><div class="r-daily-top"><span id="daily-date">Today’s challenge</span><span class="r-live-pill">DAILY TEN</span></div><div class="r-orbit-art" aria-hidden="true"><span></span><span></span><span></span></div><div class="r-daily-bottom"><div><h2>Today’s challenge</h2><p>10 questions · No timer</p></div><a class="r-button go" href="/quiz.html?category=mixed&amp;mode=daily" aria-label="Start today’s Daily Ten">Play now</a></div></section><div class="r-note"><span class="r-eyebrow">Your daily progress</span><h2>One chance to earn XP each day</h2><p id="daily-status">Your first completed daily round earns XP. Replays are welcome.</p><p>Next set in <strong id="daily-countdown">00:00:00</strong> · resets at 00:00 UTC</p><div class="r-actions"><a class="r-button secondary" href="/profile.html">My progress →</a></div><p class="r-footnote">No account. No speed bonus. Take the time you need.</p></div></div><section class="r-prose r-section"><h2>How the Daily Ten works</h2><p>The daily round draws ten distinct questions from a curated set with short answer explanations. Choose one answer for each question, then review the correct answer before moving on. At the end, you can revisit every question and copy your result to challenge a friend.</p><p>The question set changes at midnight UTC, so people in different time zones can compare the same challenge. Your first completion on each date is recorded; replaying the same daily set does not award another completion. Your play streak uses the local date on your device and increases when you finish a game on consecutive days.</p><p>Progress is stored in this browser. You can export a backup from <a href="/profile.html">your player profile</a>. If you would rather choose a topic, try the <a href="/categories.html">game library</a> instead.</p></section>'''
-    body=body.replace('Everyone gets the same set until midnight UTC.</p></header>','Everyone gets the same set until midnight UTC.</p><p class="daily-pick"><a class="r-button" href="/quiz.html?category=mixed&amp;mode=daily">Ten questions</a><a class="r-button secondary" href="/name-the-top-10.html">Today’s top 10</a></p></header>',1)
-    body=body.replace('<section class="r-prose r-section"><h2>How the Daily Ten works</h2>','<section class="r-note r-section"><span class="r-eyebrow">Another daily game</span><h2>Name the Top 10</h2><p>Want to type the answers yourself? There is a new top ten list every day, with ten hidden places and five lives.</p><div class="r-actions"><a class="r-button" href="/name-the-top-10.html">Play today’s list →</a></div></section><section class="r-prose r-section"><h2>How the Daily Ten works</h2>',1)
+    body=head('Ten questions a day','The Daily Ten','Ten new trivia questions every day, the same for everybody. No timer, no account, about three minutes.')
+    body=body.replace('</p></header>','</p><p class="daily-pick"><a class="r-button" href="/quiz.html?category=mixed&amp;mode=daily">Play today’s ten</a><a class="r-button secondary" href="/name-the-top-10.html">Today’s top 10 list</a></p></header>',1)
+    body+=(ROOT/'site/daily-page.html').read_text(encoding='utf-8')
     from daily_subjects import cards as daily_cards
-    body=body.replace('<section class="r-note r-section"><span class="r-eyebrow">Another daily game</span>','<section class="r-section" id="subjects"><div class="r-section-heading"><h2>A daily quiz for your subject</h2></div><p>Ten new questions every day, the same for everybody: four easy, four medium and two hard. No clock.</p>'+daily_cards()+'</section><section class="r-note r-section"><span class="r-eyebrow">Another daily game</span>',1)
-    page('daily.html','The Daily Ten: 10 New Trivia Questions Every Day | TheQuizRealm','The Daily Ten: ten mixed trivia questions, the same for everyone, new at midnight UTC. Play without a timer, review your answers, and build a daily streak.',body)
+    body=body.replace('<!--subjects-->',daily_cards(),1)
+    page('daily.html','The Daily Ten: 10 New Trivia Questions Every Day | TheQuizRealm','The Daily Ten: ten mixed trivia questions, the same for everyone, new at midnight UTC. Play without a timer, review your answers, and build a daily streak.',body,scripts=['assets/daily-bank.js','assets/daily-page.js'])
     quiz=head('Solo trivia','<span id="quiz-topic">Mixed knowledge quiz</span>','')
     quiz+='''<div id="quiz-app" class="r-game-shell"><p>Loading the question bank…</p>
       <noscript>Turn on JavaScript for the interactive round. You can try the practice questions below without it.</noscript></div>
@@ -499,6 +498,14 @@ def build_directory():
         body+=f'<section class="r-section" id="{"more-collections" if group=="Collections" else "articles" if group=="Articles & guides" else "support" if group=="About & support" else "activities"}"><div class="r-section-heading"><h2>{"More collections" if group=="Collections" else group}</h2></div><div class="r-list-grid">'+''.join(f'<a href="/{name}">{escape(title)}</a>' for name,title in sorted(items,key=lambda x:x[1].casefold()))+'</div></section>'
     page('directory.html','Complete Game & Topic Directory | TheQuizRealm','Browse TheQuizRealm’s game pages, regional collections, and practical guides from one crawlable directory.',body)
 
+# Deals the same ten to everybody: the whole bank is shuffled once per cycle, in an order that never changes (as in assets/quiz.js).
+DAILY_DEAL='''const DAILY_BANK = DAILY_ALL.slice(0, new Date().toISOString().slice(0, 10) < '2027-01-03' ? 170 : DAILY_ALL.length);
+window.DailyTen = {set(iso) {
+  const order = DAILY_ALL.slice(0, iso < '2027-01-03' ? 170 : DAILY_ALL.length), day = Math.floor(Date.parse(iso) / 864e5), days = Math.floor(order.length / 10);
+  let s = Math.imul(Math.floor(day / days) + 1, 2654435761) >>> 0;
+  for (let i = order.length - 1; i > 0; i--) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; const j = Math.floor(s / 4294967296 * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  return order.slice(day % days * 10, day % days * 10 + 10);
+}};'''
 def lastmod():
     """Record the day each indexable page's own text last changed."""
     path=ROOT/'site/lastmod.json'
@@ -525,7 +532,7 @@ def main():
     write('assets/ux-core.js','/* Legacy entry point: automatic Firebase telemetry has been retired. */\nexport const trackEvent = (name, data = {}) => window.GameEngine?.trackEvent(name, data);')
     write('firebase-config.js',(ROOT/'site/firebase-config.js').read_text(encoding='utf-8'))
     daily=json.loads((ROOT/'site/daily-bank.json').read_text(encoding='utf-8'))
-    write('assets/daily-bank.js','/* Curated Daily Ten questions and answer explanations. */\nconst DAILY_BANK = '+json.dumps([{'question':q,'options':a,'correctIndex':0,'explanation':e} for q,a,e in daily],ensure_ascii=False,separators=(',',':'))+';')
+    write('assets/daily-bank.js','/* Curated Daily Ten questions and answer explanations. Until 2 January 2027 there were 170 of them, so the sets of those days are dealt from the first 170. */\nconst DAILY_ALL = '+json.dumps([{'question':q,'options':a,'correctIndex':0,'explanation':e} for q,a,e in daily],ensure_ascii=False,separators=(',',':'))+';\n'+DAILY_DEAL)
     write('assets/nexus/puzzles.json',(ROOT/'site/nexus-puzzles.json').read_text(encoding='utf-8'))
     build_arcade_five(CATALOG, page, card)
     build_extra(CATALOG, page, card)

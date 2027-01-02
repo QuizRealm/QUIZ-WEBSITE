@@ -56,11 +56,15 @@ test('Ebla has five tablets and the Silk Road has three ledgers',async({page})=>
   for(const a of answers){for(const w of who){await page.locator('#good-'+w).selectOption(a[w][0]);await page.locator('#city-'+w).selectOption(a[w][1]);}await page.evaluate(()=>verifyLedger());}
   await expect(page.locator('#result-screen')).toHaveClass(/active/);
 });
-test('Daily Ten does not repeat a question for seventeen days',async({page})=>{
-  const seen=new Set(),start=Math.ceil(Math.floor(Date.parse('2027-01-02')/864e5)/17)*17*864e5;
-  for(let d=0;d<17;d++){await page.clock.setFixedTime(start+d*864e5+36e5);await page.goto('/quiz.html?category=mixed&mode=daily');
-    for(let i=0;i<10;i++){const q=await page.locator('.r-question').textContent();expect(seen.has(q)).toBe(false);seen.add(q);await page.locator('#quiz-app .r-option').first().click();await page.getByRole('button',{name:/next|result|finish/i}).first().click();}}
-  expect(seen.size).toBe(170);
+test('Daily Ten does not repeat a question for thirty-six days, and both pages deal the same set',async({page})=>{
+  const start=Math.ceil(Math.floor(Date.parse('2027-01-03')/864e5)/36)*36*864e5;await page.goto('/daily.html');
+  const sets=await page.evaluate(start=>Array.from({length:36},(_,d)=>DailyTen.set(new Date(start+d*864e5).toISOString().slice(0,10)).map(q=>q.question)),start);expect(new Set(sets.flat()).size).toBe(360);
+  for(const d of [0,1,17,35]){await page.clock.setFixedTime(start+d*864e5+36e5);await page.goto('/quiz.html?category=mixed&mode=daily');const seen=[];
+    for(let i=0;i<10;i++){seen.push(await page.locator('.r-question').textContent());await page.locator('#quiz-app .r-option').first().click();await page.getByRole('button',{name:/next|result|finish/i}).first().click();}
+    expect(seen.sort()).toEqual(sets[d].sort());}
+});
+test('people who played before the new questions keep their set of 2 January',async({page})=>{
+  await page.goto('/daily.html');expect(await page.evaluate(()=>{const old=new Set(DAILY_ALL.slice(0,170).map(q=>q.question));return DailyTen.set('2027-01-02').every(q=>old.has(q.question))&&DailyTen.set('2027-01-03').some(q=>!old.has(q.question));})).toBe(true);
 });
 test('the water wheel clock runs',async({page})=>{
   await page.goto('/syria-norias-navigator.html');await page.evaluate(()=>startGame());

@@ -6,7 +6,7 @@ test('all registered archive questions have valid, distinct choices and correct 
  /* lower since January 2027: wrong and repeated questions were removed (one riddle was in there sixteen times) */assert.ok(seen.size>=3800);assert.ok(positions.every(n=>n>900),'Correct answers should not all occupy the same position');for(const key of Object.keys(context.bankResult.config))assert.ok(context.bankResult.banks[key],'Missing question bank: '+key);
 });
 test('Daily Ten has distinct questions with answer explanations',()=>{
- const questions=JSON.parse(fs.readFileSync(path.join(root,'site/daily-bank.json'),'utf8'));assert.ok(questions.length>=170);const seen=new Set();for(const [question,answers,explanation] of questions){assert.ok(!seen.has(question));seen.add(question);assert.equal(answers.length,4);assert.equal(new Set(answers).size,4);assert.ok(explanation.length>20);}
+ const questions=JSON.parse(fs.readFileSync(path.join(root,'site/daily-bank.json'),'utf8'));assert.ok(questions.length>=360);assert.equal(questions.length%10,0);const seen=new Set();for(const [question,answers,explanation] of questions){assert.ok(!seen.has(question));seen.add(question);assert.equal(answers.length,4);assert.equal(new Set(answers).size,4);assert.ok(explanation.length>20);}
 });
 test('new Word Groups puzzles each contain four distinct groups and sixteen unique tiles',()=>{const puzzles=JSON.parse(fs.readFileSync(path.join(root,'site/nexus-puzzles.json'),'utf8'));assert.equal(puzzles.length,150);assert.equal(new Set(puzzles.map(p=>p.id)).size,150);for(const p of puzzles){assert.equal(p.groups.length,4);for(const group of p.groups){assert.equal(group.items.length,4);assert.ok(group.category.length>0);}assert.equal(new Set(p.groups.flatMap(g=>g.items)).size,16);}});
 
