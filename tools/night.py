@@ -24,7 +24,7 @@ TILES = {
     'crossword':list('□A□CAT□T□'),'fusion-core':['4','?','2','7'],
     'two-truths-trap':['✓','×','✓'],'guess-the-top-answers':['38','?','15'],'mathsprint':['7','+','5']
 }
-NEW_CSS = (('id="top10-app"','list-games'),('id="answers-app"','list-games'),('id="play-new"','new-games'),('id="cards-app"','question-cards'),('id="duel-app" data-topic','round-ui'),('id="daily-app"','daily-games'))
+NEW_CSS = (('id="top10-app"','list-games'),('id="answers-app"','list-games'),('id="play-new"','new-games'),('id="cards-app"','question-cards'),('id="duel-app" data-topic','round-ui'),('id="match-app"','match-quiz'),('id="daily-app"','daily-games'))
 def pieces(name):
     tokens=''.join('<b>'+x+'</b>' for x in TILES[name])
     return f'<span aria-hidden="true" class="pieces pieces-{name}"><i>{tokens}</i></span>'

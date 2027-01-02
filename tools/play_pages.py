@@ -18,6 +18,9 @@ HUB = 'play-guides.html'
 GROUPS = ['Find a game', 'Puzzles and answers', 'Strategy and technique']
 
 GAMES = {
+    'pakistani-drama-guesser': ('Badly Explained Pakistani Dramas', '📺', 'Guess the drama from one sentence'),
+    'rishta-auntie-red-flag': ('Rishta Auntie Red Flags', '🫖', 'Judge the suitors'),
+    'pakistan-quiz-questions-and-answers': ('Pakistan Quiz', '🏔️', 'Four rounds with answers'),
     'chemistry-sparks': ('Chemistry & Sparks', '✨', 'Rate it from one to ten'),
     'duel': ('Trivia Duel', '⚔️', 'Live on two phones, or on one'),
     'green-flag-duel': ('Green Flag, Red Flag', '🚩', 'Judge in secret, then compare'),

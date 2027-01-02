@@ -25,6 +25,7 @@ def load():
                 page = dict(file=slug + '.html', kind=kind, title=title, meta=meta, heading=heading, intro=intro, links=[], rounds=[], notes=[]); pages.append(page); notes = False
             elif notes: page['notes'].append(line)
             elif line == '%%': notes = True
+            elif line == '+ match': page['match'] = True
             elif line.startswith('+ duel '): page['duel'] = line[7:].strip()
             elif line.startswith('> '): page['links'].append([p.strip() for p in line[2:].split(' | ')])
             elif line.startswith('## '):
@@ -69,7 +70,6 @@ LINKS = {
     'article-hybrid-team-trivia.html': ('For your team', ['ice-breaker-questions-for-work', 'quiz-team-names']),
     'article-gamify-meetings.html': ('For your team', ['ice-breaker-questions-for-work', 'quiz-team-names']),
     'bollywood-frame-guesser.html': ('More Bollywood quizzes', ['guess-the-bollywood-actor', 'funny-bollywood-quiz-with-answers', 'bollywood-emoji-quiz', 'bollywood-songs-emoji-quiz']),
-    'best-pakistani-dramas-to-binge.html': ('Pakistan quizzes', ['pakistan-quiz-questions-and-answers', 'ramadan-quiz-questions-and-answers']),
     'dc.html': ('Superhero questions', ['dc-trivia-questions', 'marvel-trivia-questions']),
     'quiz-batman-trivia.html': ('Superhero questions', ['dc-trivia-questions', 'marvel-trivia-questions']),
     'quiz-superman-legacy.html': ('Superhero questions', ['dc-trivia-questions', 'marvel-trivia-questions']),
@@ -86,7 +86,7 @@ LINKS = {
 GROUPS = [
     ('Coming up', ['republic-day-quiz-questions-and-answers', 'ramadan-quiz-questions-and-answers', 'valentines-day-trivia-questions']),
     ('General knowledge', ['general-knowledge-quiz-questions-and-answers', 'general-knowledge-quiz-1v1', 'quiz-questions-for-two-people', 'true-or-false-questions', 'which-came-first-questions-and-answers', 'funny-trivia-questions', 'hard-riddles-with-answers', 'trivia-questions-for-kids', 'trivia-questions-for-teens', 'trivia-questions-for-seniors']),
-    ('Friends, parties and couples', ['quiz-team-names', 'would-you-rather-questions', 'this-or-that-questions', 'most-likely-to-questions', 'never-have-i-ever-questions', 'two-truths-and-a-lie-ideas', 'charades-ideas', 'drawing-game-words', 'ice-breaker-questions-for-work', 'how-well-do-you-know-me-couples-game', 'fun-relationship-questions-couples-trivia', 'would-you-rather-questions-couples', 'flirty-questions-spicy-couples-games', 'desi-couples-relationship-questions', 'newlywed-game-questions', 'truth-or-dare-questions-for-couples', 'questions-to-ask-your-partner']),
+    ('Friends, parties and couples', ['quiz-team-names', 'would-you-rather-questions', 'this-or-that-questions', 'most-likely-to-questions', 'never-have-i-ever-questions', 'two-truths-and-a-lie-ideas', 'charades-ideas', 'drawing-game-words', 'ice-breaker-questions-for-work', 'how-well-do-you-know-me-couples-game', 'fun-relationship-questions-couples-trivia', 'would-you-rather-questions-couples', 'couples-compatibility-test', 'flirty-questions-spicy-couples-games', 'desi-couples-relationship-questions', 'newlywed-game-questions', 'truth-or-dare-questions-for-couples', 'questions-to-ask-your-partner']),
     ('Bollywood, India and Pakistan', ['funny-bollywood-quiz-with-answers', 'bollywood-emoji-quiz', 'guess-the-bollywood-actor', 'bollywood-songs-emoji-quiz', 'bollywood-songs-quiz', '90s-bollywood-quiz', 'cricket-quiz-questions-and-answers', 'india-quiz-questions-and-answers', 'pakistan-quiz-questions-and-answers', 'gk-questions-for-class-1-to-8']),
     ('Subjects and sport', ['geography-trivia-questions', 'history-trivia-questions', 'science-trivia-questions', 'space-trivia-questions', 'food-trivia-questions', 'music-trivia-questions', 'movie-trivia-questions', 'football-trivia-questions', 'world-cup-trivia-questions', 'formula-1-trivia-questions']),
     ('Television and film', []),
@@ -110,25 +110,29 @@ def link_from_strong_pages(pages):
         assert '<quiz-footer' in text, file
         path.write_text(text.replace('<quiz-footer', block + '<quiz-footer', 1), encoding='utf-8', newline='\n')
 
+def choice(k, item, text):
+    q, options = item.split(' :: ')
+    return f'<li data-n="{k}" data-q="{html.escape(q)}" data-options="{html.escape(options)}">{text(q)}<small class="qp-opt">{text(options)}</small></li>'
+
 def build(page):
     pages = load(); text = lambda s: html.escape(s, quote=False)
     for index, p in enumerate(pages):
         out = [f'<p class="r-breadcrumb"><a href="/">Home</a> / <a href="/{HUB}">Question lists</a></p><header class="qp-head"><h1>{text(p["heading"])}</h1><p>{text(p["intro"])}</p></header>',
-               (f'<div class="r-game-shell" id="duel-app" data-topic="{p["duel"]}"><p>Loading the questions…</p></div><h2>One question at a time</h2>' if p.get('duel') else '') + f'<div id="cards-app" data-kind="{p["kind"]}" hidden></div>']
+               (f'<div class="r-game-shell" id="duel-app" data-topic="{p["duel"]}"><p>Loading the questions…</p></div><h2>One question at a time</h2>' if p.get('duel') else '') + ('<div id="match-app"><p>Loading the quiz…</p></div><div id="cards-app" hidden></div>' if p.get('match') else f'<div id="cards-app" data-kind="{p["kind"]}" hidden></div>')]
         if p['links']: out.append('<nav class="qp-games" aria-label="Play a game">' + ''.join(f'<a href="/{u}">{text(l)} →</a>' for u, l in p['links']) + '</nav>')
         if len(p['rounds']) > 2: out.append('<nav class="qp-jump" aria-label="Jump to a section">' + ''.join(f'<a href="#part-{i}">{text(n)}</a>' for i, (n, _, _) in enumerate(p['rounds'], 1)) + '</nav>')
         number = 0
         for i, (name, about, items) in enumerate(p['rounds'], 1):
             out.append(f'<section class="qp-round{" qp-emoji" if "emoji" in p["file"] else ""}" id="part-{i}"><h2>{text(name)}</h2>' + (f'<p>{inline(about)}</p>' if about else '') + f'<ol class="qp-list">')
             for k, item in enumerate(items, number + 1):
-                out.append(f'<li><details><summary data-n="{k}">{text(item[0])}</summary><p>{text(item[1])}</p></details></li>' if p['kind'] == 'qa' else f'<li data-n="{k}">{text(item[0])}</li>')
+                out.append(f'<li><details><summary data-n="{k}">{text(item[0])}</summary><p>{text(item[1])}</p></details></li>' if p['kind'] == 'qa' else choice(k, item[0], text) if ' :: ' in item[0] else f'<li data-n="{k}">{text(item[0])}</li>')
             number += len(items); out.append('</ol></section>')
         out.append('<div class="qp-notes">' + render(p['notes']) + '</div>')
         family = next(m for _, m in grouped(pages) if p in m); at = family.index(p); near = [family[(at + step) % len(family)] for step in range(1, min(6, len(family)))]
         more = near + [q for q in (pages[(index + step * 7) % len(pages)] for step in range(1, len(pages))) if q is not p and q not in near][:8 - len(near)]
         out.append('<h2>More question lists</h2><ul class="qp-more">' + ''.join(f'<li><a href="/{m["file"]}">{text(m["heading"])}</a></li>' for m in more) + '</ul>')
         out.append('<nav class="r-related" aria-label="Explore more games"><h2>Something else to try</h2><a href="/duel.html">Trivia Duel for two</a><a href="/guess-the-top-answers.html">Guess the Top Answers</a><a href="/group-hub.html">Host a quiz</a><a href="/arcade.html">Arcade</a></nav>')
-        page(p['file'], p['title'] + ' | TheQuizRealm', p['meta'], ''.join(out), scripts=(['data.js', 'assets/rounds.js', 'assets/duel-online.js', 'assets/duel.js'] if p.get('duel') else []) + ['assets/question-cards.js'], prose=True)
+        page(p['file'], p['title'] + ' | TheQuizRealm', p['meta'], ''.join(out), scripts=(['data.js', 'assets/rounds.js', 'assets/duel-online.js', 'assets/duel.js'] if p.get('duel') else ['assets/match-quiz.js'] if p.get('match') else []) + ['assets/question-cards.js'], prose=True)
     if not pages: return
     hub = '<p class="r-breadcrumb"><a href="/">Home</a> / Question lists</p><h1>Question lists for quizzes, parties and couples</h1><p>Read them out at the table, print them, or go through them one at a time on your phone. The quiz lists come with answers.</p><div id="cards-app" hidden></div>'
     for label, members in grouped(pages):
