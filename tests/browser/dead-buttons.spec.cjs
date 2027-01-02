@@ -42,3 +42,17 @@ test('the Friends character quiz can be played to a result',async({page})=>{
  for(let i=0;i<12;i++){await expect(page.locator('#q-counter')).toHaveText(new RegExp('^'+String(i+1).padStart(2,'0')));await page.waitForTimeout(150);await page.locator('.option-btn').nth(i%4).click();}
  await page.locator('#btn-next').click();await expect(page.locator('#result-name')).toHaveText(/Green|Geller|Buffay|Tribbiani|Bing/);expect(errors).toEqual([]);
 });
+
+test('Which Came First hides the dates, does not repeat pairs and plays on in the same subject',async({page})=>{
+ await quiet(page);await page.setViewportSize({width:375,height:812});await page.goto('/which-came-first.html');await page.getByRole('button',{name:/essential only/i}).click({timeout:1500}).catch(()=>{});
+ await page.getByRole('button',{name:'Inventions'}).click();await page.locator('[onclick="startGame()"]').click();const met=new Set();
+ for(let round=0;round<3;round++){
+  for(let i=0;i<10;i++){
+   expect(await page.locator('#year-a').textContent()).toBe('?');
+   const names=(await page.locator('#name-a, #name-b').allTextContents()).map(x=>x.trim()).sort().join('|');expect(met.has(names)).toBe(false);met.add(names);
+   await page.locator('#card-a').click();await expect(page.locator('#year-a')).not.toHaveText('?');await expect(page.locator('#feedback-panel')).toBeInViewport();await page.locator('[onclick="nextLevel()"]').click();
+  }
+  await expect(page.locator('#result-modal')).toBeVisible();await page.getByRole('button',{name:/play again/i}).click();await expect(page.locator('#result-modal')).toBeHidden();
+ }
+ expect(met.size).toBe(30);
+});
