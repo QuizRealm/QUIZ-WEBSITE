@@ -63,8 +63,8 @@
       root.querySelector('.rd-players').classList.toggle('one',online);
       root.querySelectorAll('[data-same],.rd-players .rd-seat:nth-child(2)').forEach(el=>el.hidden=online);
       root.querySelector('.rd-players .rd-seat span').lastChild.textContent=online?'Your name':'Player one';
-      const first=root.querySelector('#duel-p1');first.placeholder=online?'Your name':'Player one';
-      if(online&&first.value==='Player one')first.value='';else if(!online&&!first.value)first.value='Player one';
+      const first=root.querySelector('#duel-p1');first.placeholder=online?'Your name, or leave it empty':'Player one';
+      if(online&&first.value==='Player one')first.value=window.DuelOnline?.keptName()||'';else if(!online&&!first.value)first.value='Player one';
       submit.innerHTML=(online?'Create a duel link':'Start the duel')+' <span aria-hidden="true">→</span>';
       root.querySelector('#duel-error').textContent='';
     };
@@ -85,7 +85,7 @@
       timed=root.querySelector('#duel-timed').checked;
       topic=root.querySelector('#duel-topic').value;
       if(online){
-        if(!root.querySelector('#duel-p1').value.trim()){root.querySelector('#duel-error').textContent='Enter your name, so your friend knows who it is.';root.querySelector('#duel-p1').focus();return;}
+        names[0]=window.DuelOnline.nickname(root.querySelector('#duel-p1').value.trim());
         submit.disabled=true;submit.textContent='Creating your link…';
         window.DuelOnline.create({root,back:setup,name:names[0],topic,level}).catch(error=>{if(!submit.isConnected)return;submit.disabled=false;mode(true);root.querySelector('#duel-error').textContent=error.message||'The online service is unavailable. Try again, or play on one phone.';});
         return;

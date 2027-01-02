@@ -245,14 +245,14 @@
       connect().then(()=>{ref=fs.doc(window.db,'group_rooms',code);listen();}).catch(e=>note('Could not reconnect.',e.message));
       return true;
     }
-    root.innerHTML=`<form class="r-game-card r-result-card rd-handoff"><span class="r-eyebrow">Live trivia duel</span><h2>You’ve been challenged!</h2><p>Seven questions, both of you at the same time. Enter a name to join.</p>
-      <input class="r-search rd-link" id="online-name" maxlength="20" autocomplete="off" aria-label="Your name" placeholder="Your name" required>
+    root.innerHTML=`<form class="r-game-card r-result-card rd-handoff"><span class="r-eyebrow">Live trivia duel</span><h2>You’ve been challenged!</h2><p>Seven questions, both of you at the same time.</p>
+      <input class="r-search rd-link" id="online-name" maxlength="20" autocomplete="off" aria-label="Your name" placeholder="Your name, or leave it empty">
       <div class="rd-again"><button class="r-button" type="submit">Join the duel <span aria-hidden="true">→</span></button><button class="r-button secondary" type="button" id="online-own">Start my own duel</button></div>
       <p role="alert" id="duel-error"></p><p class="r-footnote">Your friend will see this name. A nickname is fine.</p></form>`;
-    const form=root.querySelector('form'),button=form.querySelector('[type=submit]');
+    const form=root.querySelector('form'),button=form.querySelector('[type=submit]');root.querySelector('#online-name').value=keptName();
     root.querySelector('#online-own').onclick=exit;
     form.onsubmit=async e=>{
-      e.preventDefault();const name=root.querySelector('#online-name').value.trim();if(!name)return;
+      e.preventDefault();const name=nickname(root.querySelector('#online-name').value.trim());
       button.disabled=true;button.textContent='Joining…';root.querySelector('#duel-error').textContent='';
       try{await join(name);}catch(error){button.disabled=false;button.textContent='Join the duel →';root.querySelector('#duel-error').textContent=/permission|insufficient/i.test(error.message)?'This duel can no longer be joined. Start your own instead.':error.message;}
     };
@@ -260,5 +260,13 @@
   }
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&stop){if(pageTitle)document.title=pageTitle;if(host&&room&&!timers.size)lead(true);}});
   document.addEventListener('keydown',e=>{if(stop&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&/^[1-4]$/.test(e.key)&&root.querySelector('[data-answer]:not(:disabled)'))choose(Number(e.key)-1);});
-  window.DuelOnline={create,enter,active:()=>Boolean(stop)};
+  // No name typed? Nobody should have to stop for that, so the seat gets a nickname. A typed name is kept for the next duel.
+  const pick=list=>list[Math.floor(Math.random()*list.length)];
+  const nickname=typed=>{
+    const key='tqr:duel-name';let kept='';
+    try{if(typed)localStorage.setItem(key,typed.slice(0,20));else kept=localStorage.getItem(key)||'';}catch{}
+    return typed||kept||pick(['Clever','Sleepy','Lucky','Brave','Grumpy','Quick','Secret','Hungry'])+' '+pick(['Fox','Otter','Panda','Owl','Goat','Koala','Tiger','Penguin']);
+  };
+  const keptName=()=>{try{return localStorage.getItem('tqr:duel-name')||'';}catch{return'';}};
+  window.DuelOnline={create,enter,nickname,keptName,active:()=>Boolean(stop)};
 })();
