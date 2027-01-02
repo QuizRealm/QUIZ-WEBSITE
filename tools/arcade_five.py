@@ -44,4 +44,6 @@ def build_arcade_five(catalog, page, card):
             scripts = ['assets/duo-levels.js','assets/arcade-duo.js']
         if slug in ('tiny-metro','arrow-exodus'):
             scripts = ['assets/route-levels.js','assets/arcade-routes.js']
+        if slug in ('magnet-factory','traffic-conductor'):
+            scripts = ['assets/shift-levels.js','assets/shift-rules.js','assets/arcade-shifts.js']
         page(g['url'],g['title']+' – '+g['subtitle']+' | TheQuizRealm',g['description']+' Play free and explore worked examples and strategy tips.',body,scripts=scripts)
